@@ -12,10 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('authors', function (Blueprint $table) {
+            $table->dropUnique(['slug']);
             $table->dropColumn('slug');
         });
 
         Schema::table('categories', function (Blueprint $table) {
+            $table->dropUnique(['slug']);
             $table->dropColumn('slug');
         });
 
@@ -25,10 +27,12 @@ return new class extends Migration
         });
 
         Schema::table('foods', function (Blueprint $table) {
+            $table->dropUnique(['slug']);
             $table->dropColumn('slug');
         });
 
         Schema::table('ingredient_attributes', function (Blueprint $table) {
+            $table->dropUnique(['slug']);
             $table->dropColumn('slug');
         });
 
@@ -38,6 +42,7 @@ return new class extends Migration
         });
 
         Schema::table('rating_criteria', function (Blueprint $table) {
+            $table->dropUnique(['slug']);
             $table->dropColumn('slug');
         });
 
@@ -47,10 +52,12 @@ return new class extends Migration
         });
 
         Schema::table('tags', function (Blueprint $table) {
+            $table->dropUnique(['slug']);
             $table->dropColumn('slug');
         });
 
         Schema::table('units', function (Blueprint $table) {
+            $table->dropUnique(['slug']);
             $table->dropColumn('slug');
         });
     }

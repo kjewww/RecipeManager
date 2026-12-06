@@ -13,7 +13,7 @@ return new class extends Migration
         DB::statement('CREATE TEMPORARY TABLE recipe_tag_unique AS SELECT DISTINCT recipe_id, tag_id FROM recipe_tag');
         DB::statement('DELETE FROM recipe_tag');
         DB::statement('INSERT INTO recipe_tag (recipe_id, tag_id) SELECT recipe_id, tag_id FROM recipe_tag_unique');
-        DB::statement('DROP TEMPORARY TABLE recipe_tag_unique');
+        DB::statement('DROP TABLE recipe_tag_unique'); // plain DROP TABLE also removes a temporary table on MySQL/MariaDB and works on SQLite
 
         Schema::table('recipe_tag', function (Blueprint $table) {
             $table->unique(['recipe_id', 'tag_id']);

@@ -1,4 +1,4 @@
-@component('mail::message')
+<x-mail::message>
 # {{ __('You have been invited to the cookbook ":name"', ['name' => $cookbook]) }}
 
 @if ($invitedBy)
@@ -7,11 +7,11 @@
 {{ __('Someone would like to share a cookbook with you.') }}
 @endif
 
-@component('mail::button', ['url' => $url])
+<x-mail::button :url="$url" align="left">
 {{ __('Accept invitation') }}
-@endcomponent
+</x-mail::button>
 
-{{ __('The invitation is valid until :date.', ['date' => $expiresAt->isoFormat('LLL')]) }}
+<p class="sub" style="color: #56617a;">{{ __('The invitation is valid until :date.', ['date' => $expiresAt->isoFormat('LLL')]) }}</p>
 
-{{ __('If you did not expect this invitation, you can ignore this email.') }}
-@endcomponent
+<p class="sub" style="color: #56617a;">{{ __('If you did not expect this invitation, you can ignore this email.') }}</p>
+</x-mail::message>

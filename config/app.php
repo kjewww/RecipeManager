@@ -95,8 +95,8 @@ return [
     */
 
     'locales' => [
-        'de' => 'Deutsch',
         'en' => 'English',
+        'id' => 'Bahasa Indonesia',
     ],
 
     /*

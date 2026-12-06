@@ -1,0 +1,128 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/*
+ * RecipeManager admin theme (Figma "Admin — dashboard", "Admin — log in").
+ * Cobalt sidebar with a butter active item, white top bar, butter primary buttons
+ * with ink text. Unlayered, so it wins over Filament's component layer.
+ */
+
+.fi-body {
+    @apply bg-enamel font-sans;
+}
+
+.fi-logo {
+    @apply font-display font-extrabold text-cobalt dark:text-white;
+}
+
+h1.fi-header-heading {
+    @apply font-display font-extrabold tracking-tight text-ink;
+}
+
+.fi-section-header-heading,
+.fi-wi-stats-overview-stat-value {
+    @apply font-display;
+}
+
+/* Sidebar: cobalt panel, white labels, butter for the current page. */
+.fi-main-sidebar {
+    @apply bg-[#172e8a] lg:bg-[#172e8a] dark:bg-[#0b1638] dark:lg:bg-[#0b1638];
+
+    & .fi-sidebar-group-label,
+    & .fi-sidebar-group-btn .fi-icon,
+    & .fi-sidebar-item-btn > .fi-icon {
+        @apply text-white/60;
+    }
+
+    & .fi-sidebar-item-label {
+        @apply font-semibold text-white;
+    }
+
+    & .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn {
+        @apply hover:bg-white/10 focus-visible:bg-white/10;
+    }
+
+    & .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+        @apply bg-butter hover:bg-butter dark:bg-butter;
+
+        & > .fi-icon,
+        & > .fi-sidebar-item-label {
+            @apply text-[#14203f];
+        }
+    }
+
+    & .fi-sidebar-header {
+        @apply bg-[#172e8a] ring-0 dark:bg-[#0b1638];
+
+        & .fi-logo {
+            @apply text-white;
+        }
+    }
+}
+
+/* Primary buttons are butter with ink text, as in the public pages. */
+.fi-btn.fi-color-primary:not(.fi-outlined) {
+    --bg: var(--color-butter) !important;
+    --hover-bg: var(--color-butter-dark) !important;
+    --text: #14203f !important;
+    --hover-text: #14203f !important;
+    --dark-bg: var(--color-butter) !important;
+    --dark-hover-bg: var(--color-butter-dark) !important;
+    --dark-text: #14203f !important;
+    --dark-hover-text: #14203f !important;
+    @apply font-semibold;
+}
+
+.fi-btn {
+    @apply rounded-button;
+}
+
+.fi-input-wrp {
+    @apply rounded-button;
+}
+
+/*
+ * Log in, register, password reset and e-mail verification: photo on the left,
+ * the form on enamel on the right. The photo comes from the SIMPLE_LAYOUT_START hook.
+ */
+.fi-simple-layout {
+    @apply bg-enamel lg:flex-row lg:items-stretch;
+}
+
+.rm-auth-photo {
+    @apply hidden lg:block lg:w-1/2 lg:shrink-0 lg:bg-cover lg:bg-center;
+}
+
+.fi-simple-main-ctn {
+    @apply px-5 lg:px-12;
+}
+
+.fi-simple-main {
+    @apply bg-transparent shadow-none ring-0 sm:px-0 dark:bg-transparent dark:ring-0;
+}
+
+.fi-simple-header-heading {
+    @apply font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl;
+}
+
+/* Complexity badges (U8): solid pills as in Figma; butter carries ink text. */
+.fi-badge.fi-color-butter,
+.fi-badge.fi-color-cobalt,
+.fi-badge.fi-color-ink {
+    @apply rounded-full px-2.5 font-semibold ring-0;
+}
+
+.fi-badge.fi-color-butter {
+    @apply bg-butter text-[#14203f]!;
+}
+
+.fi-badge.fi-color-cobalt {
+    @apply bg-cobalt text-white!;
+}
+
+.fi-badge.fi-color-ink {
+    @apply bg-[#14203f] text-white! dark:bg-white/15;
+}

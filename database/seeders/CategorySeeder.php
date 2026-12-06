@@ -7,8 +7,12 @@ use Illuminate\Database\Seeder;
 
 class CategorySeeder extends Seeder
 {
+    public const NAMES = ['Soups', 'Main dishes', 'Salads', 'Snacks', 'Sweets', 'Drinks'];
+
     public function run(): void
     {
-        Category::factory(20)->create();
+        foreach (self::NAMES as $name) {
+            Category::query()->firstOrCreate(['name' => $name]);
+        }
     }
 }

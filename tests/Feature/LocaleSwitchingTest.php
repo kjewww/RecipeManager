@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class LocaleSwitchingTest extends TestCase
@@ -50,10 +51,10 @@ class LocaleSwitchingTest extends TestCase
             ->assertOk()
             ->assertSee('lang="en"', escape: false);
 
-        $this->withSession(['locale' => 'de'])
+        $this->withSession(['locale' => 'id'])
             ->get(route('recipes.index'))
             ->assertOk()
-            ->assertSee('lang="de"', escape: false);
+            ->assertSee('lang="id"', escape: false);
     }
 
     public function test_the_choice_is_stored_on_the_user(): void
@@ -83,7 +84,7 @@ class LocaleSwitchingTest extends TestCase
         $this->get(route('recipes.index'))
             ->assertOk()
             ->assertSee(route('profile.locale', 'en'), escape: false)
-            ->assertSee(route('profile.locale', 'de'), escape: false);
+            ->assertSee(route('profile.locale', 'id'), escape: false);
     }
 
     public function test_the_switcher_is_rendered_in_the_admin_panel(): void
@@ -96,15 +97,48 @@ class LocaleSwitchingTest extends TestCase
 
     public function test_translations_actually_change(): void
     {
-        $this->withSession(['locale' => 'de'])
+        $this->withSession(['locale' => 'id'])
             ->get(route('recipes.index'))
             ->assertOk()
-            ->assertSee('Rezepte');
+            ->assertSee('Cari resep...');
 
         $this->withSession(['locale' => 'en'])
             ->get(route('recipes.index'))
             ->assertOk()
             ->assertSee('Recipes');
+    }
+
+    public function test_only_english_and_indonesian_are_offered(): void
+    {
+        $this->assertSame(['en', 'id'], array_keys(config('app.locales')));
+    }
+
+    public function test_german_is_no_longer_accepted(): void
+    {
+        $this->get(route('profile.locale', 'de'))
+            ->assertNotFound()
+            ->assertSessionMissing('locale');
+    }
+
+    public function test_indonesian_validation_messages_are_used(): void
+    {
+        app()->setLocale('id');
+
+        $this->assertSame('Kolom nama wajib diisi.', __('validation.required', ['attribute' => 'nama']));
+    }
+
+    public function test_a_stored_german_preference_is_cleared_by_the_migration(): void
+    {
+        $german = User::factory()->create(['locale' => 'en']);
+        $english = User::factory()->create(['locale' => 'en']);
+        // Users saved before German was removed may still hold 'de'.
+        DB::table('users')->where('id', $german->getKey())->update(['locale' => 'de']);
+
+        $migration = require database_path('migrations/2026_12_06_000000_clear_german_user_locales.php');
+        $migration->up();
+
+        $this->assertNull($german->refresh()->locale);
+        $this->assertSame('en', $english->refresh()->locale);
     }
 
     public function test_the_browser_preference_is_used_when_nothing_is_stored(): void

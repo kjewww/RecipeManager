@@ -360,42 +360,13 @@ class ImportRecipe extends Page
 
         $parsed = $this->parse();
 
-        $resolver = app(RelationResolver::class);
-        $decisions = [];
+        $choices = [];
 
         foreach ($this->unresolved as $item) {
-            $type = LookupType::from($item['type']);
-            $state = $this->data['decisions'][$this->stateKey($item['key'])] ?? [];
-
-            if (($state['create'] ?? false) === true) {
-                if (! $type->canBeCreatedBy(user())) {
-                    abort(403);
-                }
-
-                $decisions[$item['key']] = $resolver->create($type, $item['value'], user());
-
-                continue;
-            }
-
-            $id = $state['id'] ?? null;
-
-            if (! is_numeric($id)) {
-                if ($type->isOptional()) {
-                    $decisions[$item['key']] = null;
-
-                    continue;
-                }
-
-                throw ValidationException::withMessages([
-                    'data.decisions' => __('Please resolve :type ":value".', [
-                        'type' => $type->label(),
-                        'value' => $item['value'],
-                    ]),
-                ]);
-            }
-
-            $decisions[$item['key']] = (int) $id;
+            $choices[$item['key']] = $this->data['decisions'][$this->stateKey($item['key'])] ?? [];
         }
+
+        $decisions = app(RelationResolver::class)->applyDecisions($this->unresolved, $choices, user());
 
         try {
             $recipe = app(RecipeImporter::class)->import($parsed, user(), $decisions);

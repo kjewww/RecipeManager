@@ -21,17 +21,17 @@ class RecipeJsonExportTest extends TestCase
     {
         Category::factory()->create(['name' => 'Dessert']);
         Unit::factory()->create(['name' => 'g', 'name_shortcut' => 'g']);
-        Unit::factory()->create(['name' => 'Prise', 'name_shortcut' => null]);
+        Unit::factory()->create(['name' => 'Pinch', 'name_shortcut' => null]);
 
-        foreach (['Mehl', 'Butter', 'Margarine', 'Apfel', 'Salz'] as $food) {
+        foreach (['Flour', 'Butter', 'Margarine', 'Apple', 'Salt'] as $food) {
             Food::factory()->create(['name' => $food]);
         }
 
-        foreach (['gesiebt', 'weich', 'säuerlich', 'geschält'] as $attribute) {
+        foreach (['sifted', 'softened', 'tart', 'peeled'] as $attribute) {
             IngredientAttribute::factory()->create(['name' => $attribute]);
         }
 
-        foreach (['Kuchen', 'Herbst'] as $tag) {
+        foreach (['Cake', 'Autumn'] as $tag) {
             Tag::factory()->create(['name' => $tag]);
         }
     }
@@ -41,7 +41,7 @@ class RecipeJsonExportTest extends TestCase
         $this->seedLookups();
 
         $user = User::factory()->admin()->create();
-        Cookbook::factory()->create(['name' => 'Omas Backbuch', 'author_id' => $user->author_id]);
+        Cookbook::factory()->create(['name' => 'Family favourites', 'author_id' => $user->author_id]);
 
         $json = (string) json_encode(RecipeJsonSchema::example());
         $original = app(RecipeImporter::class)->import(
@@ -82,7 +82,7 @@ class RecipeJsonExportTest extends TestCase
         $this->seedLookups();
 
         $user = User::factory()->admin()->create();
-        Cookbook::factory()->create(['name' => 'Omas Backbuch', 'author_id' => $user->author_id]);
+        Cookbook::factory()->create(['name' => 'Family favourites', 'author_id' => $user->author_id]);
 
         $recipe = app(RecipeImporter::class)->import(
             app(RecipeJsonValidator::class)->validate((string) json_encode(RecipeJsonSchema::example())),
@@ -92,6 +92,6 @@ class RecipeJsonExportTest extends TestCase
         $data = app(RecipeJsonExporter::class)->toArray($recipe);
 
         $this->assertSame([], $data['photos']);
-        $this->assertSame('apfelkuchen.json', app(RecipeJsonExporter::class)->filename($recipe));
+        $this->assertSame('apple-pie.json', app(RecipeJsonExporter::class)->filename($recipe));
     }
 }

@@ -19,9 +19,8 @@ return new class extends Migration
 
         DB::statement('
             UPDATE users
-            INNER JOIN authors
-                ON authors.user_id = users.id
-            SET users.author_id = authors.id
+            SET author_id = (SELECT MIN(authors.id) FROM authors WHERE authors.user_id = users.id)
+            WHERE EXISTS (SELECT 1 FROM authors WHERE authors.user_id = users.id)
         ');
 
         Schema::table('users', function (Blueprint $table) {

@@ -9,13 +9,10 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -32,25 +29,29 @@ class AppPanelProvider extends PanelProvider
             ->default()
             ->id('app')
             ->path('admin')
+            ->viteTheme('resources/css/filament/app/theme.css')
             ->favicon(asset('favicon.ico'))
             ->login()
             ->registration(Register::class)
             ->passwordReset()
             ->emailVerification()
             ->profile(EditProfile::class, isSimple: false)
+            ->brandName('RecipeManager')
+            ->font('Instrument Sans', url: 'https://fonts.bunny.net/css?family=bricolage-grotesque:700,800|instrument-sans:400,500,600,700&display=swap')
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#2140b8'),
+                // Complexity badges (Figma): butter, cobalt and ink pills.
+                'butter' => Color::hex('#ffd35a'),
+                'cobalt' => Color::hex('#2140b8'),
+                'ink' => Color::hex('#14203f'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
-            ->pages([
-                Dashboard::class,
-            ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
+            ->renderHook(
+                PanelsRenderHook::SIMPLE_LAYOUT_START,
+                fn (): View => view('filament.auth-photo'),
+            )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn (): View => view('filament.frontend-link'),

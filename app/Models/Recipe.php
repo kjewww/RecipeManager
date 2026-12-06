@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Recipe extends Model
 {
@@ -87,6 +89,27 @@ class Recipe extends Model
     }
 
     /**
+     * Filters of the public recipe list. Expects values the controller already validated.
+     *
+     * @param  Builder<$this>  $query
+     * @param  array{quick?: bool, complexity?: ?string, category?: ?int, tags?: array<int, int>}  $filters
+     */
+    public function scopeFilter(Builder $query, array $filters): void
+    {
+        $query
+            ->when($filters['quick'] ?? false, fn (Builder $query) => $query->where('preparation_time', '<=', '00:30:00'))
+            ->when($filters['complexity'] ?? null, fn (Builder $query, string $complexity) => $query->where('complexity', $complexity))
+            ->when($filters['category'] ?? null, fn (Builder $query, int $category) => $query->where('category_id', $category))
+            ->when(
+                $filters['tags'] ?? [],
+                fn (Builder $query, array $tags) => $query->whereHas(
+                    'tags',
+                    fn (Builder $query) => $query->whereIn('tags.id', $tags),
+                ),
+            );
+    }
+
+    /**
      * @return BelongsTo<Author, $this>
      */
     public function author(): BelongsTo
@@ -147,5 +170,117 @@ class Recipe extends Model
     public function ingredientGroups(): HasMany
     {
         return $this->hasMany(IngredientGroup::class)->orderBy('position');
+    }
+
+    /**
+     * The instructions as numbered steps when they are a single ordered list (the usual
+     * case for imported and edited recipes); null when they are free text, which is then
+     * shown as is. Each step is the inner HTML of one list item.
+     *
+     * @return list<string>|null
+     */
+    public function preparationSteps(): ?array
+    {
+        $html = trim((string) $this->instructions);
+
+        if ($html === '' || ! str_contains($html, '<ol')) {
+            return null;
+        }
+
+        $document = new \DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="utf-8"?><div>'.$html.'</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_use_internal_errors($previous);
+
+        $root = $document->documentElement;
+        $list = null;
+
+        foreach ($root->childNodes ?? [] as $node) {
+            if ($node instanceof \DOMText && trim($node->textContent) === '') {
+                continue;
+            }
+
+            // Anything besides one <ol> means free text: keep the author's layout.
+            if ($list !== null || ! $node instanceof \DOMElement || $node->nodeName !== 'ol') {
+                return null;
+            }
+
+            $list = $node;
+        }
+
+        if ($list === null) {
+            return null;
+        }
+
+        $steps = [];
+
+        foreach ($list->childNodes as $item) {
+            if (! $item instanceof \DOMElement || $item->nodeName !== 'li') {
+                continue;
+            }
+
+            $inner = '';
+
+            foreach ($item->childNodes as $child) {
+                $inner .= $document->saveHTML($child);
+            }
+
+            // A paragraph wrapped in the item only adds spacing.
+            $steps[] = trim((string) preg_replace('#^<p>(.*)</p>$#s', '$1', trim($inner)));
+        }
+
+        return $steps === [] ? null : $steps;
+    }
+
+    /**
+     * The preparation time as text, e.g. "1 h 15 min", "4 h" or "30 min".
+     */
+    public function preparationTimeLabel(): ?string
+    {
+        if ($this->preparation_time === null) {
+            return null;
+        }
+
+        $hours = (int) $this->preparation_time->format('G');
+        $minutes = (int) $this->preparation_time->format('i');
+
+        return implode(' ', array_filter([
+            $hours > 0 ? trans_choice(':count h', $hours) : null,
+            $minutes > 0 || $hours === 0 ? trans_choice(':count min', $minutes) : null,
+        ]));
+    }
+
+    /**
+     * A short plain-text teaser for recipe cards, taken from the instructions
+     * (there is no separate description column).
+     */
+    public function excerpt(int $limit = 140): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', strip_tags(str_replace('<', ' <', (string) $this->instructions))));
+
+        return Str::limit($text, $limit);
+    }
+
+    /**
+     * Deletes photo files of this recipe from the private disk.
+     *
+     * @param  array<int, string>  $filenames  Bare filenames as stored in the photos column.
+     */
+    public function deletePhotoFiles(array $filenames): void
+    {
+        foreach ($filenames as $filename) {
+            Storage::disk('recipes')->delete($this->getKey().'/'.basename($filename));
+        }
+    }
+
+    /**
+     * The position after the last top-level ingredient of a group (null: ungrouped).
+     */
+    public function nextIngredientPosition(?int $groupId): int
+    {
+        return (int) $this->ingredients()
+            ->whereNull('ingredient_id')
+            ->where('ingredient_group_id', $groupId)
+            ->max('position') + 1;
     }
 }

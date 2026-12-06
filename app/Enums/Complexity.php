@@ -2,7 +2,10 @@
 
 namespace App\Enums;
 
-enum Complexity: string
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum Complexity: string implements HasColor, HasLabel
 {
     case Simple = 'simple';
     case Normal = 'normal';
@@ -17,12 +20,20 @@ enum Complexity: string
         };
     }
 
-    public function color(): string
+    public function getLabel(): string
+    {
+        return $this->label();
+    }
+
+    /**
+     * Badge colour in the admin panel (Figma): butter, cobalt and ink are registered in AppPanelProvider.
+     */
+    public function getColor(): string
     {
         return match ($this) {
-            Complexity::Simple => 'green',
-            Complexity::Normal => 'blue',
-            Complexity::Difficult => 'red',
+            Complexity::Simple => 'butter',
+            Complexity::Normal => 'cobalt',
+            Complexity::Difficult => 'ink',
         };
     }
 

@@ -67,7 +67,7 @@ class RecipeJsonSchema
         - "category" (string, required, max 50) - pick one from the known categories below.
         - "cookbook" (string or null, max 20) - the source cookbook, if any.
         - "servings" (integer or null) - number of portions. Whole numbers only.
-        - "serving_type" (string or null, max 20) - e.g. "Portionen", "Stück", "Gläser".
+        - "serving_type" (string or null, max 20) - e.g. "servings", "pieces", "jars".
         - "complexity" (string, required) - one of "{$complexities}".
         - "preparation_time" (string or null) - total time as "HH:MM", e.g. "01:30".
         - "instructions" (string, required) - the preparation steps as Markdown.
@@ -75,7 +75,7 @@ class RecipeJsonSchema
         - "tags" (array of strings, max 20 chars each) - free keywords.
         - "ingredients" (array of ingredient objects) - ingredients that belong to no group.
         - "ingredient_groups" (array of group objects) - only when the source splits the
-          ingredients into named sections (e.g. "Teig", "Füllung").
+          ingredients into named sections (e.g. "Dough", "Filling").
 
         Group object:
 
@@ -91,12 +91,12 @@ class RecipeJsonSchema
         - "unit" (string or null, max 20) - the measurement unit. Pick one from the known
           units below. Never invent a unit; use null if none fits.
         - "food" (string, required, max 50) - the ingredient itself, singular, without
-          quantity, unit or preparation notes. "2 grosse Zwiebeln, gewürfelt" becomes
-          food "Zwiebel" with attributes ["gross", "gewürfelt"].
+          quantity, unit or preparation notes. "2 large onions, diced" becomes
+          food "onion" with attributes ["large", "diced"].
         - "attributes" (array of strings, max 40 chars each) - preparation notes and
           qualifiers. Pick from the known attributes below where possible.
         - "alternatives" (array of ingredient objects) - substitutes for this ingredient,
-          e.g. "Butter oder Margarine". Alternatives must not nest further.
+          e.g. "butter or margarine". Alternatives must not nest further.
 
         Photos are optional and are normally omitted. When present:
 
@@ -113,35 +113,35 @@ class RecipeJsonSchema
     public static function example(): array
     {
         return [
-            'name' => 'Apfelkuchen',
+            'name' => 'Apple pie',
             'category' => 'Dessert',
-            'cookbook' => 'Omas Backbuch',
+            'cookbook' => 'Family favourites',
             'servings' => 8,
-            'serving_type' => 'Stück',
+            'serving_type' => 'pieces',
             'complexity' => 'normal',
             'preparation_time' => '01:15',
-            'instructions' => "1. Den Backofen auf 180 °C vorheizen.\n2. Butter und Zucker schaumig rühren.\n3. Die Äpfel schälen und in Spalten schneiden.\n4. 45 Minuten backen.",
-            'tags' => ['Kuchen', 'Herbst'],
+            'instructions' => "1. Preheat the oven to 180 °C.\n2. Cream the butter and sugar until fluffy.\n3. Peel the apples and cut them into wedges.\n4. Bake for 45 minutes.",
+            'tags' => ['Cake', 'Autumn'],
             'ingredients' => [
                 [
                     'amount' => 1,
                     'amount_max' => null,
-                    'unit' => 'Prise',
-                    'food' => 'Salz',
+                    'unit' => 'Pinch',
+                    'food' => 'Salt',
                     'attributes' => [],
                     'alternatives' => [],
                 ],
             ],
             'ingredient_groups' => [
                 [
-                    'name' => 'Teig',
+                    'name' => 'Dough',
                     'ingredients' => [
                         [
                             'amount' => 250,
                             'amount_max' => null,
                             'unit' => 'g',
-                            'food' => 'Mehl',
-                            'attributes' => ['gesiebt'],
+                            'food' => 'Flour',
+                            'attributes' => ['sifted'],
                             'alternatives' => [],
                         ],
                         [
@@ -149,7 +149,7 @@ class RecipeJsonSchema
                             'amount_max' => 150,
                             'unit' => 'g',
                             'food' => 'Butter',
-                            'attributes' => ['weich'],
+                            'attributes' => ['softened'],
                             'alternatives' => [
                                 [
                                     'amount' => 125,
@@ -163,14 +163,14 @@ class RecipeJsonSchema
                     ],
                 ],
                 [
-                    'name' => 'Belag',
+                    'name' => 'Topping',
                     'ingredients' => [
                         [
                             'amount' => 4,
                             'amount_max' => null,
                             'unit' => null,
-                            'food' => 'Apfel',
-                            'attributes' => ['säuerlich', 'geschält'],
+                            'food' => 'Apple',
+                            'attributes' => ['tart', 'peeled'],
                             'alternatives' => [],
                         ],
                     ],

@@ -9,26 +9,37 @@ use Illuminate\Database\Seeder;
 class AuthorSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
-     *
-     * @return void
+     * Demo users (Figma sample data). Every account uses the password "password".
      */
-    public function run()
-    {
-        if (! User::whereEmail(config('mail.from.address'))->exists()) {
-            $author = Author::factory()->create([
-                'name' => config('mail.from.name'),
-            ]);
+    public const USERS = [
+        'ratna@example.com' => 'Ibu Ratna',
+        'dimas@example.com' => 'Dimas',
+        'sari@example.com' => 'Sari',
+    ];
 
-            User::factory()->create([
-                'author_id' => $author->id,
-                'email' => config('mail.from.address'),
-                'admin' => true,
-            ]);
+    /**
+     * Run the database seeds. Safe to run again: existing accounts are kept.
+     */
+    public function run(): void
+    {
+        // The administrator comes from MAIL_FROM_ADDRESS / MAIL_FROM_NAME.
+        $this->user((string) config('mail.from.address'), (string) config('mail.from.name'), admin: true);
+
+        foreach (self::USERS as $email => $name) {
+            $this->user($email, $name);
+        }
+    }
+
+    private function user(string $email, string $name, bool $admin = false): void
+    {
+        if (User::query()->where('email', $email)->exists()) {
+            return;
         }
 
-        Author::factory(20)
-            ->create()
-            ->each(fn (Author $author) => User::factory()->create(['author_id' => $author->id]));
+        User::factory()->create([
+            'author_id' => Author::query()->firstOrCreate(['name' => $name])->id,
+            'email' => $email,
+            'admin' => $admin,
+        ]);
     }
 }

@@ -4,7 +4,7 @@ return [
 
     'select' => [
 
-        'placeholder' => 'Bitte wählen',
+        'placeholder' => 'Silakan pilih',
 
     ],
 

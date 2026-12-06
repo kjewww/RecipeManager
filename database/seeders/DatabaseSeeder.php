@@ -7,24 +7,19 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
-     *
-     * @return void
+     * Demo data that matches the Figma screens. Lookups first, then the data that uses them.
      */
-    public function run()
+    public function run(): void
     {
         $this->call([
             AuthorSeeder::class,
             CategorySeeder::class,
-            FoodSeeder::class,
             IngredientAttributeSeeder::class,
             TagSeeder::class,
             UnitSeeder::class,
 
             CookbookSeeder::class,
             RecipeSeeder::class,
-            IngredientGroupSeeder::class,
-            IngredientSeeder::class,
         ]);
     }
 }

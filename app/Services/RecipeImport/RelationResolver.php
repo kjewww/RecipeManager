@@ -6,6 +6,7 @@ use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class RelationResolver
 {
@@ -143,8 +144,10 @@ class RelationResolver
     }
 
     /**
-     * Singular and plural spellings of a German noun that can be derived deterministically.
-     * The "s" plural is only stripped, never added, because it would turn "Ei" into "Eis".
+     * Singular and plural spellings that can be derived deterministically:
+     * English plurals ("eggs" / "egg", "tomatoes" / "tomato", "berries" / "berry") and
+     * Indonesian reduplication ("telur-telur" / "telur"). Several rows matching the same
+     * forms are treated as ambiguous by the caller, so a wrong fold is never picked.
      *
      * @return array<int, string>
      */
@@ -152,15 +155,28 @@ class RelationResolver
     {
         $forms = [$value];
 
-        foreach (['er', 'en', 'e', 'n', 's'] as $suffix) {
-            if (str_ends_with($value, $suffix) && mb_strlen($value) > mb_strlen($suffix) + 1) {
-                $forms[] = mb_substr($value, 0, -mb_strlen($suffix));
-            }
+        // Indonesian plural by reduplication: "x-x" is the plural of "x".
+        if (preg_match('/^(.+)-\1$/u', $value, $matches) === 1) {
+            $forms[] = $matches[1];
         }
 
-        foreach (['e', 'en', 'er', 'n'] as $suffix) {
-            $forms[] = $value.$suffix;
+        $length = mb_strlen($value);
+
+        if (str_ends_with($value, 'ies') && $length > 4) {
+            $forms[] = mb_substr($value, 0, -3).'y';
+        } elseif (str_ends_with($value, 'es') && $length > 3) {
+            $forms[] = mb_substr($value, 0, -2);
+            $forms[] = mb_substr($value, 0, -1);
+        } elseif (str_ends_with($value, 's') && ! str_ends_with($value, 'ss') && $length > 2) {
+            $forms[] = mb_substr($value, 0, -1);
         }
+
+        if (preg_match('/[^aeiou]y$/u', $value) === 1) {
+            $forms[] = mb_substr($value, 0, -1).'ies';
+        }
+
+        $forms[] = $value.'s';
+        $forms[] = $value.'es';
 
         return array_values(array_unique($forms));
     }
@@ -290,6 +306,54 @@ class RelationResolver
         asort($options);
 
         return $options;
+    }
+
+    /**
+     * Turns the choices of the review step into the lookup ids the importer needs:
+     * an existing id, a newly created row, or null for an optional value left empty.
+     *
+     * @param  array<int, array{key: string, type: string, value: string}>  $unresolved
+     * @param  array<string, array<string, mixed>>  $choices  Keyed by the unresolved value's key.
+     * @return array<string, int|null>
+     *
+     * @throws ValidationException when a required value has no choice
+     */
+    public function applyDecisions(array $unresolved, array $choices, ?User $user): array
+    {
+        $decisions = [];
+
+        foreach ($unresolved as $item) {
+            $type = LookupType::from($item['type']);
+            $choice = $choices[$item['key']] ?? [];
+
+            if (($choice['create'] ?? false) === true) {
+                // create() refuses users without the right with a 403.
+                $decisions[$item['key']] = $this->create($type, $item['value'], $user);
+
+                continue;
+            }
+
+            $id = $choice['id'] ?? null;
+
+            if (! is_numeric($id)) {
+                if ($type->isOptional()) {
+                    $decisions[$item['key']] = null;
+
+                    continue;
+                }
+
+                throw ValidationException::withMessages([
+                    'data.decisions' => __('Please resolve :type ":value".', [
+                        'type' => $type->label(),
+                        'value' => $item['value'],
+                    ]),
+                ]);
+            }
+
+            $decisions[$item['key']] = (int) $id;
+        }
+
+        return $decisions;
     }
 
     /**

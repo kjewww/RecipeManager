@@ -21,8 +21,15 @@ class RecipePolicy
         return true;
     }
 
-    public function view(User $user, Recipe $recipe): bool
+    /**
+     * Guests are allowed in: they may see published recipes only.
+     */
+    public function view(?User $user, Recipe $recipe): bool
     {
+        if ($user === null) {
+            return $recipe->isPublished();
+        }
+
         return $recipe->isPublished()
             || $user->author_id === $recipe->author_id
             || $this->cookbookGrants($user, $recipe, 'can_read');

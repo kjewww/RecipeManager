@@ -106,7 +106,7 @@ class RecipeForm
                         return;
                     }
 
-                    self::syncAlternatives($record, $state);
+                    $record->syncAlternatives($state);
                 }),
         ];
     }
@@ -224,50 +224,6 @@ class RecipeForm
     }
 
     /**
-     * @param  array<int|string, array<string, mixed>>  $rows
-     */
-    private static function syncAlternatives(Ingredient $ingredient, array $rows): void
-    {
-        $keptIds = [];
-        $position = 1;
-
-        foreach ($rows as $row) {
-            if (($row['food_id'] ?? null) === null) {
-                continue;
-            }
-
-            $attributes = [
-                'amount' => $row['amount'] ?? null,
-                'amount_max' => $row['amount_max'] ?? null,
-                'unit_id' => $row['unit_id'] ?? null,
-                'food_id' => $row['food_id'],
-                'position' => $position++,
-            ];
-
-            $id = $row['id'] ?? null;
-
-            $alternative = $id
-                ? $ingredient->ingredients()->whereKey($id)->first()
-                : null;
-
-            if ($alternative) {
-                $alternative->update($attributes);
-            } else {
-                /** @var Ingredient $alternative */
-                $alternative = $ingredient->ingredients()->create($attributes);
-            }
-
-            $alternative->ingredientAttributes()->sync($row['ingredientAttributes'] ?? []);
-
-            $keptIds[] = $alternative->id;
-        }
-
-        $ingredient->ingredients()
-            ->when($keptIds !== [], fn ($query) => $query->whereKeyNot($keptIds))
-            ->each(fn (Ingredient $removed) => $removed->delete());
-    }
-
-    /**
      * Moves an ingredient between groups. Repeaters cannot hand items to each other in
      * form state, so the row is written straight to the database and the page reloaded.
      */
@@ -301,16 +257,10 @@ class RecipeForm
                 $groupId = $data['ingredient_group_id'] ?? null;
                 $groupId = $groupId === null || $groupId === '' ? null : (int) $groupId;
 
-                if ($groupId !== null && ! $recipe->ingredientGroups()->whereKey($groupId)->exists()) {
+                // Only groups of the same recipe are accepted.
+                if (! $ingredient->moveToGroup($groupId)) {
                     return;
                 }
-
-                $ingredient->setAttribute('ingredient_group_id', $groupId);
-                $ingredient->setAttribute('position', self::nextPositionIn($recipe, $groupId));
-                $ingredient->save();
-
-                // Alternatives follow their parent; the observer only syncs them on save.
-                $ingredient->ingredients()->update(['ingredient_group_id' => $groupId]);
 
                 Notification::make()
                     ->success()
@@ -345,14 +295,6 @@ class RecipeForm
             $record instanceof IngredientGroup => $record->recipe,
             default => null,
         };
-    }
-
-    private static function nextPositionIn(Recipe $recipe, ?int $groupId): int
-    {
-        return (int) $recipe->ingredients()
-            ->whereNull('ingredient_id')
-            ->where('ingredient_group_id', $groupId)
-            ->max('position') + 1;
     }
 
     public static function configure(Schema $schema): Schema

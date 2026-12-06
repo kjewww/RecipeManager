@@ -3,55 +3,13 @@
 namespace App\Policies;
 
 use App\Models\IngredientAttribute;
-use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 
-class IngredientAttributePolicy
+class IngredientAttributePolicy extends LookupPolicy
 {
-    public function before(User $user, string $ability): ?bool
+    protected function isInUse(Model $model): bool
     {
-        if (in_array($ability, ['delete', 'forceDelete'])) {
-            return null;
-        }
-
-        if ($user->admin) {
-            return true;
-        }
-
-        return null;
-    }
-
-    public function viewAny(User $user): bool
-    {
-        return true;
-    }
-
-    public function view(User $user, IngredientAttribute $attribute): bool
-    {
-        return true;
-    }
-
-    public function create(User $user): bool
-    {
-        return false;
-    }
-
-    public function update(User $user, IngredientAttribute $attribute): bool
-    {
-        return false;
-    }
-
-    public function delete(User $user, IngredientAttribute $attribute): bool
-    {
-        return $user->admin && $attribute->ingredients->isEmpty();
-    }
-
-    public function restore(User $user, IngredientAttribute $attribute): bool
-    {
-        return false;
-    }
-
-    public function forceDelete(User $user, IngredientAttribute $attribute): bool
-    {
-        return $user->admin && $attribute->ingredients->isEmpty();
+        // Any other model counts as "in use" so it can never be deleted through this policy.
+        return ! $model instanceof IngredientAttribute || $model->ingredients()->exists();
     }
 }

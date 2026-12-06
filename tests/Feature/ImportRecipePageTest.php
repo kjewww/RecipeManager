@@ -25,17 +25,17 @@ class ImportRecipePageTest extends TestCase
     {
         Category::factory()->create(['name' => 'Dessert']);
         Unit::factory()->create(['name' => 'g', 'name_shortcut' => 'g']);
-        Unit::factory()->create(['name' => 'Prise', 'name_shortcut' => null]);
+        Unit::factory()->create(['name' => 'Pinch', 'name_shortcut' => null]);
 
-        foreach (['Mehl', 'Butter', 'Margarine', 'Apfel', 'Salz'] as $food) {
+        foreach (['Flour', 'Butter', 'Margarine', 'Apple', 'Salt'] as $food) {
             Food::factory()->create(['name' => $food]);
         }
 
-        foreach (['gesiebt', 'weich', 'säuerlich', 'geschält'] as $attribute) {
+        foreach (['sifted', 'softened', 'tart', 'peeled'] as $attribute) {
             IngredientAttribute::factory()->create(['name' => $attribute]);
         }
 
-        foreach (['Kuchen', 'Herbst'] as $tag) {
+        foreach (['Cake', 'Autumn'] as $tag) {
             Tag::factory()->create(['name' => $tag]);
         }
     }
@@ -104,7 +104,7 @@ class ImportRecipePageTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas(Recipe::class, [
-            'name' => 'Apfelkuchen',
+            'name' => 'Apple pie',
             'author_id' => $user->author_id,
         ]);
     }
@@ -122,7 +122,7 @@ class ImportRecipePageTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas(Recipe::class, [
-            'name' => 'Apfelkuchen',
+            'name' => 'Apple pie',
             'author_id' => $user->author_id,
         ]);
     }
@@ -148,7 +148,7 @@ class ImportRecipePageTest extends TestCase
                     ->danger()
                     ->title(__('Recipe could not be imported'))
                     ->body(__('A recipe named ":name" already exists in this cookbook.', [
-                        'name' => 'Apfelkuchen',
+                        'name' => 'Apple pie',
                     ]))
                     ->persistent()
             );
@@ -165,7 +165,7 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasNoErrors();
 
-        $this->assertDatabaseHas(Recipe::class, ['name' => 'Apfelkuchen']);
+        $this->assertDatabaseHas(Recipe::class, ['name' => 'Apple pie']);
     }
 
     public function test_it_reports_invalid_json(): void
@@ -183,7 +183,7 @@ class ImportRecipePageTest extends TestCase
     public function test_it_lists_unresolved_values_after_parsing(): void
     {
         $this->seedLookups();
-        Food::query()->where('name', 'Mehl')->forceDelete();
+        Food::query()->where('name', 'Flour')->forceDelete();
 
         $this->actingAs(User::factory()->admin()->create());
 
@@ -192,14 +192,14 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasErrors();
 
-        $this->assertSame('Mehl', $this->unresolvedValue($component, 'Mehl')['value']);
+        $this->assertSame('Flour', $this->unresolvedValue($component, 'Flour')['value']);
         $this->assertDatabaseCount('recipes', 0);
     }
 
     public function test_a_confident_suggestion_is_preselected(): void
     {
         $this->seedLookups();
-        Food::query()->where('name', 'Mehl')->forceDelete();
+        Food::query()->where('name', 'Flour')->forceDelete();
         $vanille = Food::factory()->create(['name' => 'Vanillezucker']);
 
         $this->actingAs(User::factory()->admin()->create());
@@ -223,7 +223,7 @@ class ImportRecipePageTest extends TestCase
     public function test_a_preselected_suggestion_is_used_on_import(): void
     {
         $this->seedLookups();
-        Food::query()->where('name', 'Mehl')->forceDelete();
+        Food::query()->where('name', 'Flour')->forceDelete();
         $vanille = Food::factory()->create(['name' => 'Vanillezucker']);
 
         $this->actingAs(User::factory()->admin()->create());
@@ -236,7 +236,7 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasNoErrors();
 
-        $recipe = Recipe::query()->where('name', 'Apfelkuchen')->firstOrFail();
+        $recipe = Recipe::query()->where('name', 'Apple pie')->firstOrFail();
 
         $this->assertSame(1, $recipe->ingredients()->where('food_id', $vanille->id)->count());
         $this->assertDatabaseMissing('foods', ['name' => 'Vanillinzucker']);
@@ -245,7 +245,7 @@ class ImportRecipePageTest extends TestCase
     public function test_a_weak_suggestion_is_not_preselected(): void
     {
         $this->seedLookups();
-        Food::query()->where('name', 'Mehl')->forceDelete();
+        Food::query()->where('name', 'Flour')->forceDelete();
         Food::factory()->create(['name' => 'Mehlschwitze']);
 
         $this->actingAs(User::factory()->admin()->create());
@@ -255,7 +255,7 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasErrors();
 
-        $item = $this->unresolvedValue($component, 'Mehl');
+        $item = $this->unresolvedValue($component, 'Flour');
 
         $this->assertNull($item['preselectedId']);
         $this->assertNull($component->get('data.decisions.'.md5($item['key']).'.id'));
@@ -264,7 +264,7 @@ class ImportRecipePageTest extends TestCase
     public function test_a_preselection_does_not_override_a_user_choice(): void
     {
         $this->seedLookups();
-        Food::query()->where('name', 'Mehl')->forceDelete();
+        Food::query()->where('name', 'Flour')->forceDelete();
         Food::factory()->create(['name' => 'Vanillezucker']);
         $chosen = Food::factory()->create(['name' => 'Rohrzucker']);
 
@@ -283,7 +283,7 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasNoErrors();
 
-        $recipe = Recipe::query()->where('name', 'Apfelkuchen')->firstOrFail();
+        $recipe = Recipe::query()->where('name', 'Apple pie')->firstOrFail();
 
         $this->assertSame(1, $recipe->ingredients()->where('food_id', $chosen->id)->count());
     }
@@ -299,7 +299,7 @@ class ImportRecipePageTest extends TestCase
                 'ingredients' => [[
                     'amount' => 1,
                     'unit' => 'Handvoll',
-                    'food' => 'Salz',
+                    'food' => 'Salt',
                     'attributes' => ['grob gemahlen'],
                 ]],
                 'ingredient_groups' => [],
@@ -330,7 +330,7 @@ class ImportRecipePageTest extends TestCase
                 'ingredients' => [[
                     'amount' => 1,
                     'unit' => 'Handvoll',
-                    'food' => 'Salz',
+                    'food' => 'Salt',
                     'attributes' => ['grob gemahlen'],
                 ]],
                 'ingredient_groups' => [],
@@ -343,7 +343,7 @@ class ImportRecipePageTest extends TestCase
         $this->assertDatabaseHas('units', ['name' => 'Handvoll']);
         $this->assertDatabaseHas('ingredient_attributes', ['name' => 'grob gemahlen']);
 
-        $recipe = Recipe::query()->where('name', 'Apfelkuchen')->firstOrFail();
+        $recipe = Recipe::query()->where('name', 'Apple pie')->firstOrFail();
         $ingredient = $recipe->ingredients()->firstOrFail();
 
         $this->assertSame('Handvoll', $ingredient->unit?->name);
@@ -356,7 +356,7 @@ class ImportRecipePageTest extends TestCase
 
         $this->actingAs(User::factory()->admin()->create());
 
-        $prise = Unit::query()->where('name', 'Prise')->firstOrFail();
+        $prise = Unit::query()->where('name', 'Pinch')->firstOrFail();
 
         $unitKey = md5(ResolutionReport::key(LookupType::Unit, 'Handvoll'));
 
@@ -365,7 +365,7 @@ class ImportRecipePageTest extends TestCase
                 'ingredients' => [[
                     'amount' => 1,
                     'unit' => 'Handvoll',
-                    'food' => 'Salz',
+                    'food' => 'Salt',
                     'attributes' => [],
                 ]],
                 'ingredient_groups' => [],
@@ -374,7 +374,7 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasNoErrors();
 
-        $recipe = Recipe::query()->where('name', 'Apfelkuchen')->firstOrFail();
+        $recipe = Recipe::query()->where('name', 'Apple pie')->firstOrFail();
 
         $this->assertSame($prise->id, $recipe->ingredients()->firstOrFail()->unit_id);
     }
@@ -390,7 +390,7 @@ class ImportRecipePageTest extends TestCase
                 'ingredients' => [[
                     'amount' => 1,
                     'unit' => 'Handvoll',
-                    'food' => 'Salz',
+                    'food' => 'Salt',
                     'attributes' => ['grob gemahlen'],
                 ]],
                 'ingredient_groups' => [],
@@ -399,7 +399,7 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasNoErrors();
 
-        $recipe = Recipe::query()->where('name', 'Apfelkuchen')->firstOrFail();
+        $recipe = Recipe::query()->where('name', 'Apple pie')->firstOrFail();
         $ingredient = $recipe->ingredients()->firstOrFail();
 
         $this->assertNull($ingredient->unit_id);
@@ -414,7 +414,7 @@ class ImportRecipePageTest extends TestCase
     public function test_an_unresolved_food_still_blocks_the_import(): void
     {
         $this->seedLookups();
-        Food::query()->where('name', 'Salz')->forceDelete();
+        Food::query()->where('name', 'Salt')->forceDelete();
 
         $this->actingAs(User::factory()->admin()->create());
 
@@ -423,7 +423,7 @@ class ImportRecipePageTest extends TestCase
                 'ingredients' => [[
                     'amount' => 1,
                     'unit' => null,
-                    'food' => 'Salz',
+                    'food' => 'Salt',
                     'attributes' => [],
                 ]],
                 'ingredient_groups' => [],
@@ -437,7 +437,7 @@ class ImportRecipePageTest extends TestCase
     public function test_an_admin_can_create_a_missing_food_from_the_resolve_step(): void
     {
         $this->seedLookups();
-        Food::query()->where('name', 'Mehl')->forceDelete();
+        Food::query()->where('name', 'Flour')->forceDelete();
 
         $this->actingAs(User::factory()->admin()->create());
 
@@ -446,21 +446,21 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasErrors();
 
-        $item = $this->unresolvedValue($component, 'Mehl');
+        $item = $this->unresolvedValue($component, 'Flour');
 
         $component
             ->set('data.decisions.'.md5($item['key']).'.create', true)
             ->call('import')
             ->assertHasNoErrors();
 
-        $this->assertDatabaseHas('foods', ['name' => 'Mehl']);
-        $this->assertDatabaseHas(Recipe::class, ['name' => 'Apfelkuchen']);
+        $this->assertDatabaseHas('foods', ['name' => 'Flour']);
+        $this->assertDatabaseHas(Recipe::class, ['name' => 'Apple pie']);
     }
 
     public function test_an_admin_can_map_a_missing_food_to_an_existing_one(): void
     {
         $this->seedLookups();
-        Food::query()->where('name', 'Mehl')->forceDelete();
+        Food::query()->where('name', 'Flour')->forceDelete();
         $dinkel = Food::factory()->create(['name' => 'Dinkelmehl']);
 
         $this->actingAs(User::factory()->admin()->create());
@@ -470,28 +470,28 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasErrors();
 
-        $item = $this->unresolvedValue($component, 'Mehl');
+        $item = $this->unresolvedValue($component, 'Flour');
 
         $component
             ->set('data.decisions.'.md5($item['key']).'.id', $dinkel->id)
             ->call('import')
             ->assertHasNoErrors();
 
-        $recipe = Recipe::query()->where('name', 'Apfelkuchen')->firstOrFail();
+        $recipe = Recipe::query()->where('name', 'Apple pie')->firstOrFail();
 
         $this->assertSame(1, $recipe->ingredients()->where('food_id', $dinkel->id)->count());
-        $this->assertDatabaseMissing('foods', ['name' => 'Mehl']);
+        $this->assertDatabaseMissing('foods', ['name' => 'Flour']);
     }
 
     public function test_a_non_admin_cannot_create_a_food_through_the_page(): void
     {
         $this->seedLookups();
-        Food::query()->where('name', 'Mehl')->forceDelete();
+        Food::query()->where('name', 'Flour')->forceDelete();
 
         $user = User::factory()->create(['admin' => false]);
 
         $this->assertFalse(
-            (new UnresolvedValue(LookupType::Food, 'Mehl', [], LookupType::Food->canBeCreatedBy($user)))->canCreate
+            (new UnresolvedValue(LookupType::Food, 'Flour', [], LookupType::Food->canBeCreatedBy($user)))->canCreate
         );
 
         $this->actingAs($user);
@@ -501,7 +501,7 @@ class ImportRecipePageTest extends TestCase
             ->call('import')
             ->assertHasErrors();
 
-        $item = $this->unresolvedValue($component, 'Mehl');
+        $item = $this->unresolvedValue($component, 'Flour');
 
         $this->assertFalse($item['canCreate']);
 
@@ -510,7 +510,7 @@ class ImportRecipePageTest extends TestCase
             ->set('data.decisions.'.md5($item['key']).'.create', true)
             ->call('import');
 
-        $this->assertDatabaseMissing('foods', ['name' => 'Mehl']);
+        $this->assertDatabaseMissing('foods', ['name' => 'Flour']);
         $this->assertDatabaseCount('recipes', 0);
     }
 }

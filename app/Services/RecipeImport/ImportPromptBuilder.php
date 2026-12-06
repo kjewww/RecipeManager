@@ -27,9 +27,9 @@ class ImportPromptBuilder
         $sections = [
             $this->intro(),
             $this->rules(),
-            "## Felder\n\n".RecipeJsonSchema::describe(),
+            "## Fields\n\n".RecipeJsonSchema::describe(),
             $this->knownValues($user),
-            "## Beispiel\n\n".RecipeJsonSchema::exampleJson(),
+            "## Example\n\n".RecipeJsonSchema::exampleJson(),
         ];
 
         return implode("\n\n", $sections)."\n";
@@ -38,35 +38,35 @@ class ImportPromptBuilder
     private function intro(): string
     {
         return <<<'TXT'
-        # Rezept nach JSON konvertieren
+        # Convert a recipe to JSON
 
-        Du erhältst ein Rezept als Foto, PDF, Screenshot oder Text. Wandle es in ein
-        einzelnes JSON-Objekt um, das exakt dem unten beschriebenen Schema entspricht.
+        You receive a recipe as a photo, PDF, screenshot or text. Convert it into a
+        single JSON object that matches the schema described below exactly.
         TXT;
     }
 
     private function rules(): string
     {
         return <<<'TXT'
-        ## Regeln
+        ## Rules
 
-        1. Gib ausschliesslich das rohe JSON-Objekt aus. Keine Code-Fences, keine
-           Erklärungen, kein einleitender Text.
-        2. Gib genau ein Rezept aus. Enthält die Quelle mehrere Rezepte, konvertiere nur
-           das erste und weise am Ende nicht darauf hin.
-        3. Erfinde nichts. Fehlt eine Angabe in der Quelle, setze null bzw. ein leeres
-           Array. Rate niemals Mengen, Zeiten oder Portionen.
-        4. Behalte die Sprache der Quelle bei. Übersetze keine Zutaten- oder Feldwerte.
-        5. Trenne Menge, Einheit, Lebensmittel und Zubereitungshinweis sauber voneinander.
-           Das Feld "food" enthält nur das Lebensmittel im Singular.
-        6. Verwende bei den Feldern "category", "unit", "cookbook" und "attributes"
-           bevorzugt einen Wert aus den unten aufgeführten bekannten Werten. Passt keiner,
-           schreibe die Bezeichnung aus der Quelle - sie wird beim Import nachbearbeitet.
-        7. In den Listen der bekannten Werte steht pro Zeile genau ein vollständiger Wert,
-           eingeleitet durch "- ". Ein Wert kann Kommas enthalten; übernimm ihn immer als
-           Ganzes und zerlege ihn niemals an einem Komma.
-        8. Für "food" gibt es bewusst keine Liste. Schreibe die Bezeichnung so, wie sie in
-           der Quelle steht, im Singular und ohne Zusätze.
+        1. Output nothing but the raw JSON object. No code fences, no explanations,
+           no introductory text.
+        2. Output exactly one recipe. If the source contains several recipes, convert
+           only the first one and do not mention the others.
+        3. Do not invent anything. If the source lacks a value, use null or an empty
+           array. Never guess amounts, times or servings.
+        4. Keep the language of the source. Do not translate ingredients or field values.
+        5. Keep amount, unit, food and preparation notes strictly apart.
+           The "food" field contains only the food itself, in the singular.
+        6. For the fields "category", "unit", "cookbook" and "attributes", prefer a value
+           from the known values listed below. If none fits, write the term from the
+           source; it is reviewed during the import.
+        7. Each line of the known value lists holds exactly one complete value,
+           introduced by "- ". A value may contain commas; always take it as a whole and
+           never split it at a comma.
+        8. There is deliberately no list for "food". Write the term as it appears in
+           the source, in the singular and without additions.
         TXT;
     }
 
@@ -81,7 +81,7 @@ class ImportPromptBuilder
             $this->list(__('Cookbooks'), $this->cookbookNames($user)),
         ];
 
-        return "## Bekannte Werte\n\n".implode("\n\n", array_filter($blocks));
+        return "## Known values\n\n".implode("\n\n", array_filter($blocks));
     }
 
     /**

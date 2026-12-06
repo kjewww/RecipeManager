@@ -60,7 +60,7 @@ class PublicRecipesViewTest extends TestCase
             'recipe' => $recipe,
         ]);
 
-        $view->assertSee('aspect-16/10', false);
+        $view->assertSee('x-for="(image, index) in images"', false);
         $view->assertSee(__('Previous image'));
         $view->assertSee(__('Next image'));
         $view->assertSee(__('Recipe images'));

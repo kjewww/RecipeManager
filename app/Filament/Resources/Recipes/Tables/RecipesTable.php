@@ -36,7 +36,7 @@ class RecipesTable
                     ->label(__('Complexity'))
                     ->badge()
                     ->formatStateUsing(fn (?Complexity $state): string => $state?->label() ?? '-')
-                    ->color(fn (?Complexity $state): string => $state?->color() ?? 'gray')
+                    ->color(fn (?Complexity $state): string => $state?->getColor() ?? 'gray')
                     ->sortable(),
                 TextColumn::make('author.name')
                     ->searchable()

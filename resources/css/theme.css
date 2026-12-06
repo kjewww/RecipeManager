@@ -1,0 +1,37 @@
+/*
+ * RecipeManager design tokens (Figma: cobalt, butter, ink, muted, line, enamel).
+ * Shared by the public pages (app.css) and the Filament theme.
+ * Colours are CSS variables so dark mode only has to swap the values below.
+ */
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --font-display: 'Bricolage Grotesque', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+
+    --color-cobalt: #2140b8;
+    --color-cobalt-dark: #1a339a;
+    --color-butter: #ffd35a;
+    --color-butter-dark: #f5c43a;
+    --color-ink: #14203f;
+    --color-muted: #56617a;
+    --color-line: #d9e0e8;
+    --color-enamel: #f7f9f8;
+    /* Cards and fields: white in light mode. */
+    --color-surface: #ffffff;
+    /* Cobalt used as text (links, kickers); lightened in dark mode for contrast. */
+    --color-link: #2140b8;
+
+    --radius-button: 8px;
+    --radius-field: 10px;
+    --radius-card: 16px;
+}
+
+@layer theme {
+    .dark {
+        --color-ink: #eef1f7;
+        --color-muted: #a7b1c6;
+        --color-line: #2d3a58;
+        --color-enamel: #0d1426;
+        --color-surface: #16203a;
+        --color-link: #a9baff;
+    }
+}

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Cookbooks\Pages\EditCookbook;
 use App\Filament\Resources\Cookbooks\RelationManagers\MembersRelationManager;
+use App\Mail\CookbookInvitationMail;
 use App\Models\Cookbook;
 use App\Models\CookbookInvitation;
 use App\Models\User;
@@ -207,5 +208,26 @@ class CookbookInvitationTest extends TestCase
         app(CookbookSharing::class)->share($cookbook, $owner->email, ['can_read' => true], $owner);
 
         $this->assertSame(0, $cookbook->members()->count());
+    }
+
+    public function test_an_invalid_invitation_shows_the_message_on_the_recipe_list(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->followingRedirects()
+            ->get(route('cookbook-invitations.show', ['token' => str_repeat('a', 64)]))
+            ->assertOk()
+            ->assertSee(__('This invitation is no longer valid.'))
+            ->assertSee('role="alert"', false);
+    }
+
+    public function test_the_invitation_mail_uses_the_recipemanager_theme(): void
+    {
+        [$invitation, $token] = $this->invitation();
+
+        $html = (new CookbookInvitationMail($invitation, $token))->render();
+
+        $this->assertStringContainsString(__('Accept invitation'), $html);
+        $this->assertStringContainsString('#ffd35a', $html);
+        $this->assertStringContainsString($invitation->cookbook->name, $html);
     }
 }

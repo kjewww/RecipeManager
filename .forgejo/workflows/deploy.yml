@@ -6,7 +6,70 @@ on:
       - main
 
 jobs:
+  # Same steps as tests.yml: nothing is deployed unless tests, Pint and PHPStan pass.
+  quality:
+    runs-on: docker
+    container:
+      image: php:8.4-cli
+
+    services:
+      db:
+        image: mariadb:11
+        env:
+          MARIADB_DATABASE: db_testing
+          MARIADB_USER: db
+          MARIADB_PASSWORD: db
+          MARIADB_ROOT_PASSWORD: root
+
+    steps:
+      - name: Install system tools, PHP extensions, Composer and Node
+        run: |
+          set -Eeuo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends git unzip curl xz-utils ca-certificates
+          curl -sSLf -o /usr/local/bin/install-php-extensions \
+            https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions
+          chmod +x /usr/local/bin/install-php-extensions
+          install-php-extensions pdo_mysql intl gd zip @composer
+          curl -sSLf https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz \
+            | tar -xJ -C /usr/local --strip-components=1
+
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          set -Eeuo pipefail
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci
+          npm run build
+
+      - name: Prepare environment
+        run: |
+          set -Eeuo pipefail
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Wait for MariaDB
+        run: |
+          for i in $(seq 1 30); do
+            php -r 'try { new PDO("mysql:host=db;dbname=db_testing", "db", "db"); exit(0); } catch (Throwable $e) { exit(1); }' && exit 0
+            sleep 2
+          done
+          echo "MariaDB did not become ready" >&2
+          exit 1
+
+      - name: Tests
+        run: composer test
+
+      - name: Pint
+        run: ./vendor/bin/pint --test
+
+      - name: PHPStan
+        run: composer phpstan
+
   deploy:
+    needs: quality
     runs-on: docker
 
     steps:

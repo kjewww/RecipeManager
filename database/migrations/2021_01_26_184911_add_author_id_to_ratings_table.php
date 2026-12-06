@@ -19,11 +19,11 @@ class AddAuthorIdToRatingsTable extends Migration
         });
 
         // Raw SQL: the Rating model was removed when the feature was dropped.
+        // A correlated subquery instead of UPDATE ... JOIN keeps this portable (SQLite included).
         DB::statement('
             UPDATE ratings
-            INNER JOIN users ON users.id = ratings.user_id
-            INNER JOIN authors ON authors.user_id = users.id
-            SET ratings.author_id = authors.id
+            SET author_id = (SELECT MIN(authors.id) FROM authors WHERE authors.user_id = ratings.user_id)
+            WHERE EXISTS (SELECT 1 FROM authors WHERE authors.user_id = ratings.user_id)
         ');
     }
 

@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Author;
 use App\Models\Category;
 use App\Models\Cookbook;
+use App\Models\CookbookInvitation;
 use App\Models\Food;
+use App\Models\Ingredient;
 use App\Models\IngredientAttribute;
 use App\Models\IngredientGroup;
 use App\Models\Recipe;
@@ -13,8 +15,11 @@ use App\Models\Tag;
 use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\AuthorSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -100,5 +105,67 @@ class DatabaseSeederTest extends TestCase
 
         $this->assertCount(30, $groups->pluck('name')->unique());
         $this->assertLessThanOrEqual(20, $groups->map(fn (IngredientGroup $g): int => mb_strlen((string) $g->name))->max());
+    }
+
+    public function test_the_demo_data_matches_the_figma_screens(): void
+    {
+        Storage::fake('recipes');
+
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(12, Recipe::query()->count());
+        $this->assertSame(3, Cookbook::query()->count());
+        $this->assertSame(3, CookbookInvitation::query()->pending()->count());
+
+        $soto = Recipe::query()->where('name', 'Soto ayam')->firstOrFail();
+        $this->assertSame('Family Sunday', $soto->cookbook?->name);
+        $this->assertSame('Ibu Ratna', $soto->author?->name);
+        $this->assertCount(3, $soto->ingredientGroups);
+        $this->assertCount(5, $soto->preparationSteps() ?? []);
+        $this->assertTrue($soto->photos->first()?->exists());
+        $this->assertSame('1 h 15 min', $soto->preparationTimeLabel());
+
+        // Every recipe has ingredients, and alternatives belong to the same recipe as their parent.
+        $this->assertSame(0, Recipe::query()->doesntHave('ingredients')->count());
+        $this->assertGreaterThan(0, Ingredient::query()->whereNotNull('ingredient_id')->count());
+    }
+
+    public function test_guests_only_see_the_published_demo_recipes(): void
+    {
+        Storage::fake('recipes');
+
+        $this->seed(DatabaseSeeder::class);
+
+        $this->get(route('recipes.index'))
+            ->assertOk()
+            ->assertSee('Soto ayam')
+            ->assertSee('Dadar gulung')
+            ->assertDontSee('Opor ayam')
+            ->assertDontSee('Nasi goreng')
+            ->assertDontSee('Tempe mendoan');
+    }
+
+    public function test_the_demo_users_can_log_in_with_the_documented_password(): void
+    {
+        $this->seed(AuthorSeeder::class);
+
+        foreach (array_keys(AuthorSeeder::USERS) as $email) {
+            $user = User::query()->where('email', $email)->firstOrFail();
+
+            $this->assertTrue(Hash::check('password', $user->password));
+            $this->assertFalse((bool) $user->admin);
+        }
+    }
+
+    public function test_seeding_twice_creates_nothing_new(): void
+    {
+        Storage::fake('recipes');
+
+        $this->seed(DatabaseSeeder::class);
+        $counts = [Recipe::query()->count(), Ingredient::query()->count(), User::query()->count(), CookbookInvitation::query()->count()];
+
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame($counts, [Recipe::query()->count(), Ingredient::query()->count(), User::query()->count(), CookbookInvitation::query()->count()]);
     }
 }

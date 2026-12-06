@@ -14,6 +14,13 @@ class CookbookInvitationMail extends Mailable
     use Queueable;
     use SerializesModels;
 
+    /**
+     * Mail theme in resources/views/mail/recipemanager.css (Figma colours).
+     *
+     * @var string
+     */
+    public $theme = 'recipemanager';
+
     public function __construct(
         public CookbookInvitation $invitation,
         public string $token,

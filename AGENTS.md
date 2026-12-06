@@ -42,6 +42,26 @@ ddev composer phpstan
 
 If any command fails, repeat the process from the beginning.
 
+### Laragon alternative
+
+DDEV is the project standard. When DDEV is not installed and the project runs on Laragon (PHP 8.4, MySQL), use the same commands without the `ddev` prefix:
+
+```bash
+php artisan
+composer
+npm
+```
+
+After code changes, run:
+
+```bash
+composer test
+composer pint
+composer phpstan
+```
+
+The Laragon setup (databases, test user, hosts entry) is described in `docs/reengineering-guide.md` §1.2. Do not run `npm run dev` or `composer dev` on Laragon; use `npm run build`. CI with MariaDB remains the final check.
+
 ## General Rules
 
 * Use Laravel conventions unless explicitly told otherwise.

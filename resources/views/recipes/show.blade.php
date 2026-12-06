@@ -1,198 +1,50 @@
-<!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $recipe->name }} - {{ config('app.name') }}</title>
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
-    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
-    <script>
-        (function () {
-            var theme = localStorage.getItem('theme');
+<x-layouts.app :title="$recipe->name">
+    @php
+        $photoUrls = $recipe->photos->map(fn ($photo) => $photo->url().'?v='.$recipe->updated_at?->timestamp)->values();
+        $place = $recipe->category && $recipe->cookbook
+            ? __(':category in :cookbook', ['category' => $recipe->category->name, 'cookbook' => $recipe->cookbook->name])
+            : ($recipe->category?->name ?? $recipe->cookbook?->name);
+        $kicker = collect([
+            $place,
+            $recipe->author ? __('by :author', ['author' => $recipe->author->name]) : null,
+        ])->filter()->implode(', ');
+        $summary = collect([
+            $recipe->complexity ? __(':complexity difficulty', ['complexity' => $recipe->complexity->label()]) : null,
+            $recipe->preparationTimeLabel() ? __('ready in :time', ['time' => $recipe->preparationTimeLabel()]) : null,
+        ])->filter()->implode(', ');
+        $steps = $recipe->preparationSteps();
+        $ungroupedIngredients = $recipe->ingredients->whereNull('ingredient_group_id')->whereNull('ingredient_id');
+    @endphp
 
-            if (theme === 'dark' || (! theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-            }
-        }());
-    </script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
-    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div class="absolute -top-32 left-0 h-112 w-160 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.22),transparent_70%)] blur-3xl dark:bg-[radial-gradient(circle,rgba(251,191,36,0.1),transparent_70%)]"></div>
-        <div class="absolute -top-44 right-0 h-112 w-xl rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.16),transparent_72%)] blur-3xl dark:bg-[radial-gradient(circle,rgba(59,130,246,0.12),transparent_72%)]"></div>
-    </div>
-
-    <nav class="sticky top-0 z-20 border-b border-zinc-200/80 bg-white/90 backdrop-blur dark:border-zinc-800/80 dark:bg-zinc-950/90">
-        <div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-6 py-4">
-            <a href="{{ route('recipes.index') }}" class="inline-flex items-center gap-3 font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                <img src="{{ asset('favicon.ico') }}" alt="{{ config('app.name') }}" class="h-8 w-8 rounded-lg">
-                <span>{{ config('app.name') }}</span>
-            </a>
-
-            <div class="flex items-center gap-2" x-data="themeToggle">
-                @include('partials.locale-switcher')
-
-                <button
-                    type="button"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-300 bg-white text-zinc-700 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                    @click="toggle()"
-                    :aria-label="dark ? '{{ __('Switch to light mode') }}' : '{{ __('Switch to dark mode') }}'"
-                >
-                    <svg x-show="! dark" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-4.5 w-4.5">
-                        <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2" />
-                        <path d="M12 2v2M12 20v2M4 12H2M22 12h-2M19.07 4.93l-1.41 1.41M6.34 17.66l-1.41 1.41M19.07 19.07l-1.41-1.41M6.34 6.34 4.93 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                    </svg>
-                    <svg x-show="dark" x-cloak viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-4.5 w-4.5">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </button>
-
-                @guest
-                    <a href="{{ url('/admin/login') }}" class="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">{{ __('Login') }}</a>
-                @endguest
-
-                @auth
-                    <a href="{{ url('/admin') }}" class="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-100">{{ __('Backend') }}</a>
-                @endauth
-            </div>
-        </div>
-    </nav>
-
-    <main class="mx-auto grid w-full max-w-5xl gap-6 px-6 py-8 pb-32 lg:gap-8 lg:py-10">
+    <main class="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-5 pb-24 pt-6 sm:px-8 lg:pt-8">
         <div class="flex items-center justify-between gap-3">
-            <a href="{{ route('recipes.index') }}" class="inline-flex items-center gap-1.5 text-sm font-bold text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-4 w-4">
-                    <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                {{ __('Back to recipes') }}
-            </a>
+            <a href="{{ route('recipes.index') }}" class="rm-btn-secondary">← {{ __('Back to recipes') }}</a>
 
-            @if (user() && (user()->admin || user()->author_id === $recipe->author_id))
-                <a
-                    href="{{ \App\Filament\Resources\Recipes\RecipeResource::getUrl('edit', ['record' => $recipe]) }}"
-                    class="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                >
-                    {{ __('Edit') }}
-                </a>
-            @endif
+            @can('update', $recipe)
+                <a href="{{ \App\Filament\Resources\Recipes\RecipeResource::getUrl('edit', ['record' => $recipe]) }}" class="rm-btn-secondary">{{ __('Edit') }}</a>
+            @endcan
         </div>
 
-        <article
-            class="grid gap-5 rounded-2xl border border-zinc-200 bg-white p-5 shadow-[0_18px_35px_-30px_rgba(15,23,42,0.75)] md:gap-6 md:p-6 dark:border-zinc-800 dark:bg-zinc-900"
-            x-data="recipeServings({ initial: {{ $recipe->servings ?? 'null' }} })"
-        >
-            <header class="grid gap-2">
-            <h1 class="text-[clamp(2rem,1.5rem+1.4vw,2.75rem)] font-extrabold leading-none tracking-[-0.03em] text-zinc-900 dark:text-zinc-100">{{ $recipe->name }}</h1>
+        <section class="flex flex-col-reverse gap-8 lg:flex-row lg:items-center lg:gap-12">
+            <div class="flex min-w-0 flex-1 flex-col gap-5">
+                @if ($kicker !== '')
+                    <p class="text-[15px] font-semibold text-link">{{ $kicker }}</p>
+                @endif
 
-                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
-                    <span>{{ $recipe->author?->name }}</span>
-                    @if ($recipe->category)
-                        <span>•</span>
-                        <a
-                            href="{{ route('recipes.index', ['category' => $recipe->category->id]) }}"
-                            class="underline decoration-dotted transition hover:text-zinc-900 dark:hover:text-zinc-100"
-                            title="{{ __('View all recipes in this category') }}"
-                        >{{ $recipe->category->name }}</a>
-                    @endif
-                    @if ($recipe->cookbook)
-                        <span>•</span>
-                        <span>{{ $recipe->cookbook->name }}</span>
-                    @endif
-                </div>
+                <h1 class="font-display text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-[88px]">{{ $recipe->name }}</h1>
 
-                <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                    @if ($recipe->servings)
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 py-1 pl-2.5 pr-1 text-xs font-semibold leading-none text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-3.5 w-3.5">
-                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                <circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-
-                            <button
-                                type="button"
-                                class="inline-flex h-4 w-4 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-200 hover:text-zinc-900 disabled:pointer-events-none disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
-                                @click="decrease()"
-                                :disabled="servings <= 1"
-                                aria-label="{{ __('Decrease servings') }}"
-                            >
-                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-3 w-3">
-                                    <path d="M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-                                </svg>
-                            </button>
-
-                            <span x-text="formatServings()"></span>{{ $recipe->serving_type ? ' ' . $recipe->serving_type : '' }}
-
-                            <button
-                                type="button"
-                                class="inline-flex h-4 w-4 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-200 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
-                                @click="increase()"
-                                aria-label="{{ __('Increase servings') }}"
-                            >
-                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-3 w-3">
-                                    <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-                                </svg>
-                            </button>
-                        </span>
-                    @endif
-
-                    @if ($recipe->complexity)
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold leading-none text-sky-800 dark:bg-sky-500/15 dark:text-sky-400">
-                            @switch($recipe->complexity)
-                                @case(\App\Enums\Complexity::Simple)
-                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-3.5 w-3.5">
-                                        <rect x="3" y="14" width="4" height="7" rx="1" fill="currentColor" />
-                                    </svg>
-                                    @break
-                                @case(\App\Enums\Complexity::Normal)
-                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-3.5 w-3.5">
-                                        <rect x="3" y="14" width="4" height="7" rx="1" fill="currentColor" />
-                                        <rect x="10" y="9" width="4" height="12" rx="1" fill="currentColor" />
-                                    </svg>
-                                    @break
-                                @case(\App\Enums\Complexity::Difficult)
-                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-3.5 w-3.5">
-                                        <rect x="3" y="14" width="4" height="7" rx="1" fill="currentColor" />
-                                        <rect x="10" y="9" width="4" height="12" rx="1" fill="currentColor" />
-                                        <rect x="17" y="4" width="4" height="17" rx="1" fill="currentColor" />
-                                    </svg>
-                                    @break
-                            @endswitch
-                            {{ $recipe->complexity->label() }}
-                        </span>
-                    @endif
-
-                    @if ($recipe->preparation_time)
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold leading-none text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-3.5 w-3.5">
-                                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
-                                <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                            {{ $recipe->preparation_time->format('H:i') }}
-                        </span>
-                    @endif
-                </div>
+                @if ($summary !== '')
+                    <p class="text-lg font-medium">{{ $summary }}</p>
+                @endif
 
                 @if ($recipe->tags->isNotEmpty())
-                    <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="flex flex-wrap gap-2">
                         @foreach ($recipe->tags as $tag)
-                            <a
-                                href="{{ route('recipes.index', ['tags' => [$tag->id]]) }}"
-                                class="inline-flex items-center rounded-full border border-zinc-300 px-2.5 py-1 text-xs font-semibold leading-none text-zinc-700 transition hover:border-cyan-600 hover:text-cyan-700 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-cyan-500 dark:hover:text-cyan-400"
-                            >
-                                {{ $tag->name }}
-                            </a>
+                            <x-tag-badge :tag="$tag" />
                         @endforeach
                     </div>
                 @endif
-            </header>
-
-            @php($photoUrls = $recipe->photos->map(fn ($photo) => $photo->url().'?v='.$recipe->updated_at->timestamp)->values())
+            </div>
 
             @if ($photoUrls->count() > 1)
                 <div
@@ -200,141 +52,119 @@
                         images: {{ \Illuminate\Support\Js::from($photoUrls) }},
                         current: 0,
                         touchStartX: null,
-                        next() {
-                            this.current = (this.current + 1) % this.images.length;
-                        },
-                        prev() {
-                            this.current = (this.current - 1 + this.images.length) % this.images.length;
-                        },
-                        onTouchStart(event) {
-                            this.touchStartX = event.changedTouches[0].clientX;
-                        },
+                        next() { this.current = (this.current + 1) % this.images.length; },
+                        prev() { this.current = (this.current - 1 + this.images.length) % this.images.length; },
+                        onTouchStart(event) { this.touchStartX = event.changedTouches[0].clientX; },
                         onTouchEnd(event) {
-                            if (this.touchStartX === null) {
-                                return;
-                            }
-
+                            if (this.touchStartX === null) { return; }
                             const deltaX = event.changedTouches[0].clientX - this.touchStartX;
                             this.touchStartX = null;
-
-                            if (Math.abs(deltaX) < 40) {
-                                return;
-                            }
-
-                            if (deltaX < 0) {
-                                this.next();
-                                return;
-                            }
-
-                            this.prev();
+                            if (Math.abs(deltaX) < 40) { return; }
+                            deltaX < 0 ? this.next() : this.prev();
                         },
                     }"
-                    class="grid gap-3"
+                    class="flex w-full flex-col items-center gap-3.5 lg:w-[640px] lg:shrink-0"
                 >
                     <div
-                        class="relative aspect-16/10 overflow-hidden rounded-xl touch-pan-y"
+                        class="relative aspect-[640/430] w-full touch-pan-y overflow-hidden rounded-[20px] bg-line"
                         @touchstart.passive="onTouchStart($event)"
                         @touchend.passive="onTouchEnd($event)"
                     >
-                        <img
-                            :src="images[current]"
-                            alt="{{ $recipe->name }}"
-                            class="h-full w-full object-cover"
-                        >
+                        <img :src="images[current]" alt="{{ $recipe->name }}" class="size-full object-cover">
 
-                        <button
-                            type="button"
-                            class="absolute left-3 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-zinc-900/65 text-white backdrop-blur-[3px] transition hover:bg-zinc-900/80 active:scale-95"
-                            @click="prev()"
-                            aria-label="{{ __('Previous image') }}"
-                        >
-                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-4 w-4">
-                                <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
+                        <button type="button" class="absolute left-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white transition hover:bg-[#f7f9f8] active:scale-95" @click="prev()" aria-label="{{ __('Previous image') }}">
+                            <img src="{{ asset('images/icons/chevron-left.svg') }}" alt="" width="20" height="20">
                         </button>
 
-                        <button
-                            type="button"
-                            class="absolute right-3 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-zinc-900/65 text-white backdrop-blur-[3px] transition hover:bg-zinc-900/80 active:scale-95"
-                            @click="next()"
-                            aria-label="{{ __('Next image') }}"
-                        >
-                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" class="h-4 w-4">
-                                <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
+                        <button type="button" class="absolute right-4 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white transition hover:bg-[#f7f9f8] active:scale-95" @click="next()" aria-label="{{ __('Next image') }}">
+                            <img src="{{ asset('images/icons/chevron-right.svg') }}" alt="" width="20" height="20">
                         </button>
                     </div>
 
-                    <div class="flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="{{ __('Recipe images') }}">
+                    <div class="flex gap-2" role="tablist" aria-label="{{ __('Recipe images') }}">
                         <template x-for="(image, index) in images" :key="`dot-${index}`">
                             <button
                                 type="button"
-                                class="h-2.5 w-2.5 rounded-full bg-zinc-300 transition dark:bg-zinc-700"
-                                :class="{ 'scale-110 bg-zinc-800 dark:bg-zinc-300': current === index }"
+                                role="tab"
+                                class="h-2 rounded-full transition-all"
+                                :class="current === index ? 'w-7 bg-cobalt' : 'w-2 bg-line'"
                                 @click="current = index"
                                 :aria-label="`{{ __('Image') }} ${index + 1}`"
+                                :aria-selected="(current === index).toString()"
                             ></button>
                         </template>
                     </div>
                 </div>
             @elseif ($photoUrls->isNotEmpty())
-                <img
-                    src="{{ $photoUrls->first() }}"
-                    alt="{{ $recipe->name }}"
-                    class="max-h-112 w-full rounded-xl object-cover"
-                >
+                <img src="{{ $photoUrls->first() }}" alt="{{ $recipe->name }}" class="aspect-[640/430] w-full rounded-[20px] object-cover lg:w-[640px] lg:shrink-0">
             @endif
+        </section>
 
-            <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:gap-5">
-                <section class="rounded-xl border border-zinc-200 bg-white p-5 md:p-6 dark:border-zinc-800 dark:bg-zinc-950">
-                    <h2 class="mb-3 text-[1.1rem] font-semibold leading-tight text-zinc-900 dark:text-zinc-100">{{ __('Ingredients') }}</h2>
+        <div
+            class="flex flex-col gap-12 lg:flex-row lg:items-start lg:gap-[72px]"
+            x-data="recipeServings({ initial: {{ $recipe->servings ?? 'null' }} })"
+        >
+            <section class="flex w-full flex-col gap-6 rounded-3xl bg-cobalt p-6 text-white sm:p-8 lg:w-[460px] lg:shrink-0">
+                <h2 class="font-display text-[32px] font-extrabold leading-tight">{{ __('Ingredients') }}</h2>
 
-                    <p
-                        x-show="changed"
-                        x-transition
-                        x-cloak
-                        class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400"
-                    >
+                @if ($recipe->servings)
+                    <div class="flex items-center justify-between gap-3 rounded-2xl bg-butter p-3 text-[#14203f]">
+                        <button type="button" class="flex size-12 items-center justify-center rounded-full bg-[#14203f] text-2xl font-medium text-white transition hover:opacity-90 disabled:opacity-30" @click="decrease()" :disabled="servings <= 1" aria-label="{{ __('Decrease servings') }}">−</button>
+
+                        <p class="text-center font-display text-[28px] font-bold leading-tight" aria-live="polite">
+                            <span x-text="formatServings()">{{ \Illuminate\Support\Number::format($recipe->servings) }}</span>
+                            {{ $recipe->serving_type ?: __('servings') }}
+                        </p>
+
+                        <button type="button" class="flex size-12 items-center justify-center rounded-full bg-[#14203f] text-2xl font-medium text-white transition hover:opacity-90" @click="increase()" aria-label="{{ __('Increase servings') }}">+</button>
+                    </div>
+
+                    <p x-show="changed" x-transition x-cloak class="rounded-field border border-butter px-3.5 py-3 text-[13px] font-medium leading-[19px] text-butter">
                         {{ __('Servings amounts are recalculated automatically and may not be perfectly accurate.') }}
                     </p>
+                @endif
 
-                    <div class="space-y-5">
-                        @php($ungroupedIngredients = $recipe->ingredients->whereNull('ingredient_group_id'))
-
-                        @if ($ungroupedIngredients->isNotEmpty())
-                            <ul class="grid gap-1 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
-                                @foreach ($ungroupedIngredients->filter(fn ($ingredient) => ! $ingredient->ingredient_id) as $ingredient)
-                                    @include('recipes.partials.ingredient', ['ingredient' => $ingredient])
-                                @endforeach
-                            </ul>
-                        @endif
-
-                        @foreach ($recipe->ingredientGroups as $group)
-                            @php($ingredients = $recipe->ingredients->where('ingredient_group_id', $group->id))
-
-                            <div>
-                                <h3 class="mb-2 text-[0.95rem] font-semibold leading-tight text-zinc-700 dark:text-zinc-300">
-                                    {{ $group->name }}
-                                </h3>
-
-                                <ul class="grid gap-1 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
-                                    @foreach ($ingredients->filter(fn ($ingredient) => ! $ingredient->ingredient_id) as $ingredient)
-                                        @include('recipes.partials.ingredient', ['ingredient' => $ingredient])
-                                    @endforeach
-                                </ul>
-                            </div>
+                @if ($ungroupedIngredients->isNotEmpty())
+                    <ul>
+                        @foreach ($ungroupedIngredients as $ingredient)
+                            @include('recipes.partials.ingredient', ['ingredient' => $ingredient])
                         @endforeach
-                    </div>
-                </section>
+                    </ul>
+                @endif
 
-                <section class="rounded-xl border border-zinc-200 bg-white p-5 md:p-6 dark:border-zinc-800 dark:bg-zinc-950">
-                    <h2 class="mb-3 text-[1.1rem] font-semibold leading-tight text-zinc-900 dark:text-zinc-100">{{ __('Preparation') }}</h2>
-                    <div class="text-sm leading-7 text-zinc-700 dark:text-zinc-300 [&_blockquote]:mb-3 [&_blockquote]:text-zinc-700 [&_h1]:mb-3 [&_h1]:mt-4 [&_h1]:font-bold [&_h1]:text-zinc-900 [&_h2]:mb-3 [&_h2]:mt-4 [&_h2]:font-bold [&_h2]:text-zinc-900 [&_h3]:mb-3 [&_h3]:mt-4 [&_h3]:font-bold [&_h3]:text-zinc-900 [&_ol]:mb-3 [&_ol]:ml-4 [&_ol]:list-decimal [&_ol]:space-y-2 [&_p]:my-3 [&_ul]:my-3 [&_p:has(+_ul)]:mb-0 [&_p+ul]:mt-0 [&_ul]:ml-4 [&_ul]:list-disc [&_li>p]:my-0 *:first:mt-0 *:last:mb-0 dark:[&_blockquote]:text-zinc-300 dark:[&_h1]:text-zinc-100 dark:[&_h2]:text-zinc-100 dark:[&_h3]:text-zinc-100">
+                @foreach ($recipe->ingredientGroups as $group)
+                    @php($groupIngredients = $recipe->ingredients->where('ingredient_group_id', $group->id)->whereNull('ingredient_id'))
+
+                    <div>
+                        <h3 class="pb-1.5 font-display text-lg font-bold text-butter">{{ $group->name }}</h3>
+
+                        <ul>
+                            @foreach ($groupIngredients as $ingredient)
+                                @include('recipes.partials.ingredient', ['ingredient' => $ingredient])
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
+            </section>
+
+            <section class="flex min-w-0 flex-1 flex-col gap-8 lg:pt-8">
+                <h2 class="font-display text-[32px] font-extrabold leading-tight">{{ __('Preparation') }}</h2>
+
+                @if ($steps !== null)
+                    <ol class="flex flex-col gap-8">
+                        @foreach ($steps as $step)
+                            <li class="flex gap-5">
+                                <span class="w-8 shrink-0 font-display text-[32px] font-extrabold leading-[34px] text-link" aria-hidden="true">{{ $loop->iteration }}</span>
+                                <div class="min-w-0 flex-1 text-lg leading-[30px]">{!! $step !!}</div>
+                            </li>
+                        @endforeach
+                    </ol>
+                @else
+                    <div class="text-lg leading-[30px] [&_a]:text-link [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-line [&_blockquote]:pl-4 [&_h1]:mb-3 [&_h1]:mt-6 [&_h1]:font-display [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mb-3 [&_h2]:mt-6 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mb-2 [&_h3]:mt-5 [&_h3]:font-bold [&_ol]:ml-5 [&_ol]:list-decimal [&_ol]:space-y-3 [&_p]:my-4 [&_ul]:my-4 [&_ul]:ml-5 [&_ul]:list-disc *:first:mt-0 *:last:mb-0">
                         {!! $recipe->instructions !!}
                     </div>
-                </section>
-            </div>
-        </article>
+                @endif
+            </section>
+        </div>
     </main>
-</body>
-</html>
+</x-layouts.app>

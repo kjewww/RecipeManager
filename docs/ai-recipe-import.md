@@ -1,56 +1,63 @@
-# Rezepte per JSON importieren
+# Importing recipes as JSON
 
-Ein Rezept kann als JSON importiert werden. Das JSON lässt sich von einer beliebigen KI aus
-einem Foto, PDF, Screenshot oder Text erzeugen.
+> **Ringkasan (Bahasa Indonesia).** Resep bisa diimpor sebagai JSON yang dibuat AI dari foto,
+> PDF, screenshot, atau teks. Di backend buka **Recipes → Import recipe**, salin prompt, tempel
+> ke chat AI bersama resepnya, lalu tempel jawaban JSON-nya. Nilai yang belum dikenal dicocokkan
+> di langkah berikutnya (pilih data yang ada, atau buat baru bila punya hak). Satu berkas berisi
+> tepat satu resep; gambar hanya sebagai Base64 data URI.
 
-## Ablauf
+A recipe can be imported as JSON. Any AI can produce that JSON from a photo, PDF,
+screenshot or text.
 
-1. Im Backend `Rezepte → Rezept importieren` öffnen.
-2. Im ersten Schritt die Anweisung mit **Anweisung kopieren** in die Zwischenablage
-   übernehmen. Sie enthält zusätzlich die im System bereits vorhandenen Kategorien,
-   Einheiten, Zutatenattribute, Schlagwörter und Kochbücher.
-3. Die Anweisung in einen KI-Chat einfügen und das Rezept als Foto, PDF oder Text anhängen.
-4. Die JSON-Antwort der KI in den zweiten Schritt einfügen.
-5. Im dritten Schritt werden alle Werte aufgelistet, die keiner bestehenden Zeile zugeordnet
-   werden konnten. Pro Wert lässt sich ein bestehender Eintrag auswählen; Administratoren
-   können den Wert stattdessen neu anlegen. Kochbücher und Kategorien darf jede Person neu
-   anlegen, Lebensmittel, Einheiten, Schlagwörter und Zutatenattribute nur Administratoren.
-6. Der letzte Schritt zeigt eine Zusammenfassung. Nach dem Import wird das Rezept zur
-   Nachbearbeitung geöffnet.
+## Workflow
 
-## Warum Lebensmittel nicht in der Anweisung stehen
+1. In the backend, open `Recipes → Import recipe`.
+2. In the first step, copy the instruction with **Copy prompt**. It also lists the
+   categories, units, ingredient attributes, tags and cookbooks that already exist.
+3. Paste the instruction into an AI chat and attach the recipe as a photo, PDF or text.
+4. Paste the AI's JSON answer into the second step.
+5. The third step lists every value that could not be matched to an existing row. For each
+   value you may pick an existing entry; administrators may create the value instead.
+   Anyone may create cookbooks and categories; foods, units, tags and ingredient attributes
+   only administrators.
+6. The last step shows a summary. After the import the recipe opens for editing.
 
-Die Tabelle der Lebensmittel wächst mit jedem Rezept und würde die Anweisung dominieren.
-Kategorien, Einheiten, Attribute, Schlagwörter und Kochbücher sind dagegen kleine,
-weitgehend geschlossene Mengen und werden mitgeschickt. Lebensmittelnamen schreibt die KI
-frei; beim Import werden sie über einen Namensabgleich mit Ähnlichkeitsvorschlägen
-zugeordnet.
+## Why foods are not part of the prompt
 
-Alle Listen sind auf 200 Einträge begrenzt. Wird eine Liste gekürzt, weist die Anweisung
-darauf hin.
+The food table grows with every recipe and would dominate the prompt. Categories, units,
+attributes, tags and cookbooks are small, mostly closed sets and are included. The AI writes
+food names freely; on import they are matched by name, with similarity suggestions.
 
-## Der Prompt
+Singular and plural forms are matched for English ("eggs" / "egg", "tomatoes" / "tomato",
+"berries" / "berry") and for Indonesian reduplication ("telur-telur" / "telur"). If several
+rows match the same forms, nothing is matched automatically.
 
-Die Anweisung wird zur Laufzeit aus `App\Services\RecipeImport\ImportPromptBuilder` erzeugt,
-damit sie nie vom tatsächlich geprüften Schema abweicht. Das Schema selbst liegt in
+Every list is limited to 200 entries. When a list is cut, the prompt says so.
+
+## The prompt
+
+The instruction is built at runtime by `App\Services\RecipeImport\ImportPromptBuilder`, so
+it never drifts from the schema that is actually validated. The schema itself lives in
 `App\Services\RecipeImport\RecipeJsonSchema`.
 
-Zum Ansehen der aktuellen Anweisung ausserhalb des Backends:
+To view the current prompt outside the backend:
 
 ```bash
 ddev artisan tinker --execute="echo app(App\Services\RecipeImport\ImportPromptBuilder::class)->build();"
 ```
 
+On Laragon use `php artisan` instead of `ddev artisan`.
+
 ## Export
 
-Auf der Bearbeitungsseite eines Rezepts erzeugt **Als JSON exportieren** eine Datei im
-gleichen Format. Sie kann unverändert wieder importiert werden, etwa um ein Rezept in ein
-anderes Kochbuch zu kopieren. Bilder werden beim Export standardmässig weggelassen.
+On a recipe's edit page, **Export as JSON** produces a file in the same format. It can be
+imported again unchanged, for example to copy a recipe into another cookbook. Images are
+left out of the export by default.
 
-## Grenzen
+## Limits
 
-- Pro Datei genau ein Rezept.
-- Bilder nur als Base64-Data-URI, keine URLs. Erlaubt sind JPEG, PNG, WebP und GIF bis 5 MB,
-  maximal 10 Bilder.
-- Bewertungen werden nicht importiert.
-- Ein Rezept mit gleichem Namen im selben Kochbuch wird abgelehnt.
+- Exactly one recipe per file.
+- Images only as Base64 data URIs, no URLs. JPEG, PNG, WebP and GIF up to 5 MB are allowed,
+  at most 10 images.
+- Ratings are not imported.
+- A recipe with the same name in the same cookbook is rejected.

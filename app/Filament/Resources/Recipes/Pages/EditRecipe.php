@@ -13,12 +13,18 @@ use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EditRecipe extends EditRecord
 {
     protected static string $resource = RecipeResource::class;
+
+    /**
+     * Photos dropped in the form, deleted from disk only once the save succeeded.
+     *
+     * @var list<string>
+     */
+    protected array $removedPhotos = [];
 
     /**
      * @param  array<string, mixed>  $data
@@ -45,7 +51,6 @@ class EditRecipe extends EditRecord
     {
         /** @var Recipe $record */
         $record = $this->getRecord();
-        $recordKey = (string) $record->getKey();
 
         $incoming = collect(Arr::wrap($data['photos'] ?? []))
             ->filter(fn (mixed $path): bool => is_string($path) && $path !== '')
@@ -60,15 +65,20 @@ class EditRecipe extends EditRecord
             $existing[] = $document->name();
         }
 
-        $removed = array_diff($existing, $incoming);
-
-        foreach ($removed as $filename) {
-            Storage::disk('recipes')->delete($recordKey.'/'.$filename);
-        }
+        $this->removedPhotos = array_values(array_diff($existing, $incoming));
 
         $data['photos'] = $incoming;
 
         return $data;
+    }
+
+    protected function afterSave(): void
+    {
+        /** @var Recipe $record */
+        $record = $this->getRecord();
+
+        $record->deletePhotoFiles($this->removedPhotos);
+        $this->removedPhotos = [];
     }
 
     protected function getHeaderActions(): array

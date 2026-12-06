@@ -7,13 +7,15 @@ use Illuminate\Database\Seeder;
 
 class IngredientAttributeSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     *
-     * @return void
-     */
-    public function run()
+    public const NAMES = [
+        'blended', 'boiled', 'bruised', 'chopped', 'crushed', 'cubed', 'fried', 'grated',
+        'halved', 'minced', 'peeled', 'shredded', 'sliced', 'soaked', 'thinly sliced', 'toasted',
+    ];
+
+    public function run(): void
     {
-        IngredientAttribute::factory(50)->create();
+        foreach (self::NAMES as $name) {
+            IngredientAttribute::query()->firstOrCreate(['name' => $name]);
+        }
     }
 }

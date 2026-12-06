@@ -2,6 +2,9 @@
 /* Tailwind */
 @import "tailwindcss";
 
+/* Design tokens (Figma) */
+@import "./theme.css";
+
 /* Views */
 @source '../views';
 @source '../../storage/framework/views';
@@ -9,9 +12,6 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme static {
-    /* --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-    --font-serif: 'Lora', ui-serif, Georgia, Cambria, "Times New Roman", Times, serif; */
-
     --breakpoint-xxs: 26rem;
     --breakpoint-xs: 30rem;
 
@@ -59,4 +59,27 @@
         margin-right: 0.25rem;
     }
 
+}
+
+/* RecipeManager public UI (Figma components: Button, Chip) */
+@layer components {
+    .rm-btn-primary {
+        @apply inline-flex items-center justify-center rounded-button bg-butter px-5 py-3 text-sm font-semibold text-[#14203f] transition hover:bg-butter-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-butter;
+    }
+
+    .rm-btn-secondary {
+        @apply inline-flex items-center justify-center rounded-button border border-line bg-surface px-[18px] py-[11px] text-sm font-semibold text-ink transition hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt;
+    }
+
+    .rm-btn-on-cobalt {
+        @apply inline-flex items-center justify-center rounded-button border border-white px-4 py-[9px] text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white;
+    }
+
+    .rm-chip {
+        @apply inline-flex cursor-pointer select-none items-center justify-center rounded-full border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-cobalt has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cobalt;
+    }
+
+    .rm-chip-selected {
+        @apply border-cobalt bg-cobalt text-white hover:border-cobalt;
+    }
 }

@@ -8,12 +8,24 @@ use App\Models\Recipe;
 use App\Models\Tag;
 use App\Services\Document;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class RecipeController extends Controller
 {
+    /**
+     * Sort keys offered by the list, mapped to column and direction.
+     */
+    private const SORT_OPTIONS = [
+        'created_at_desc' => ['created_at', 'desc'],
+        'created_at_asc' => ['created_at', 'asc'],
+        'name_asc' => ['name', 'asc'],
+        'name_desc' => ['name', 'desc'],
+        'complexity_asc' => ['complexity', 'asc'],
+        'complexity_desc' => ['complexity', 'desc'],
+    ];
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->string('search'));
@@ -22,72 +34,33 @@ class RecipeController extends Controller
         $category = $request->integer('category');
         $selectedSort = (string) $request->string('sort', 'created_at_desc');
 
+        // Unknown values are ignored rather than passed to the query.
         $selectedTags = Tag::query()
             ->whereIn('id', array_map('intval', (array) $request->input('tags', [])))
             ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
             ->all();
 
-        $sortOptions = [
-            'created_at_desc' => ['created_at', 'desc'],
-            'created_at_asc' => ['created_at', 'asc'],
-            'name_asc' => ['name', 'asc'],
-            'name_desc' => ['name', 'desc'],
-            'complexity_asc' => ['complexity', 'asc'],
-            'complexity_desc' => ['complexity', 'desc'],
-        ];
-
-        if (! array_key_exists($selectedSort, $sortOptions)) {
+        if (! array_key_exists($selectedSort, self::SORT_OPTIONS)) {
             $selectedSort = 'created_at_desc';
         }
 
-        [$sortBy, $sortDirection] = $sortOptions[$selectedSort];
-
-        $complexityValues = array_map(
-            static fn (Complexity $value): string => $value->value,
-            Complexity::cases(),
-        );
+        [$sortBy, $sortDirection] = self::SORT_OPTIONS[$selectedSort];
 
         $recipes = Recipe::query()
             ->with(['author', 'category', 'cookbook', 'tags'])
             ->visibleTo(user())
             ->search(['name', 'instructions'], $search)
-            ->when($quick, fn (Builder $query): Builder => $query->where('preparation_time', '<=', '00:30:00'))
-            ->when(
-                in_array($complexity, $complexityValues, true),
-                fn (Builder $query): Builder => $query->where('complexity', $complexity),
-            )
-            ->when($category > 0, fn (Builder $query): Builder => $query->where('category_id', $category))
-            ->when(
-                $selectedTags !== [],
-                fn (Builder $query): Builder => $query->whereHas(
-                    'tags',
-                    fn (Builder $tags): Builder => $tags->whereIn('tags.id', $selectedTags),
-                ),
-            )
+            ->filter([
+                'quick' => $quick,
+                'complexity' => Complexity::tryFrom($complexity)?->value,
+                'category' => $category > 0 ? $category : null,
+                'tags' => $selectedTags,
+            ])
             ->orderBy($sortBy, $sortDirection)
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
-
-        $currentPage = $recipes->currentPage();
-        $lastPage = $recipes->lastPage();
-        $rawPages = collect([1, $currentPage - 2, $currentPage - 1, $currentPage, $currentPage + 1, $currentPage + 2, $lastPage])
-            ->filter(static fn (int $page): bool => $page >= 1 && $page <= $lastPage)
-            ->unique()
-            ->sort()
-            ->values();
-
-        $paginationPages = [];
-        $previousPage = null;
-
-        foreach ($rawPages as $page) {
-            if ($previousPage !== null && $page - $previousPage > 1) {
-                $paginationPages[] = null;
-            }
-
-            $paginationPages[] = $page;
-            $previousPage = $page;
-        }
 
         return view('recipes.index', [
             'recipes' => $recipes,
@@ -99,15 +72,13 @@ class RecipeController extends Controller
             'selectedCategory' => $category > 0 ? $category : null,
             'selectedTags' => $selectedTags,
             'selectedSort' => $selectedSort,
-            'paginationPages' => $paginationPages,
-            'currentPage' => $currentPage,
         ]);
     }
 
     public function show(Recipe $recipe): View
     {
         // 404 rather than 403 so a private recipe's existence is not leaked.
-        abort_unless(user()?->can('view', $recipe) ?? $recipe->isPublished(), 404);
+        abort_unless(Gate::allows('view', $recipe), 404);
 
         $recipe->load([
             'author',
@@ -135,7 +106,7 @@ class RecipeController extends Controller
      */
     public function photo(Recipe $recipe, string $filename): BinaryFileResponse
     {
-        abort_unless(user()?->can('view', $recipe) ?? $recipe->isPublished(), 404);
+        abort_unless(Gate::allows('view', $recipe), 404);
 
         // Only filenames the recipe actually stores; blocks traversal and guessing.
         $document = $recipe->photos->first(
