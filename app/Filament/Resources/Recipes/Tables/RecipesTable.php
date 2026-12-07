@@ -46,7 +46,19 @@ class RecipesTable
                     ->label(__('Cookbook'))
                     ->placeholder('-')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable(query: function (Builder $query, string $direction): Builder {
+                        // Filament passes the direction as a plain string, while the query
+                        // builder only accepts asc/desc.
+                        // Sorting on the relation's column would run the Cookbook model's
+                        // `author_name` aggregate inside ORDER BY, which databases reject.
+                        return $query->orderBy(
+                            Cookbook::query()
+                                ->withoutGlobalScope('author_name')
+                                ->select('name')
+                                ->whereColumn('cookbooks.id', 'recipes.cookbook_id'),
+                            $direction === 'desc' ? 'desc' : 'asc',
+                        );
+                    }),
                 TextColumn::make('category.name')
                     ->label(__('Category'))
                     ->searchable()
