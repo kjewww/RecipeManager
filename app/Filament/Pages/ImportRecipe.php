@@ -371,18 +371,7 @@ class ImportRecipe extends Page
         try {
             $recipe = app(RecipeImporter::class)->import($parsed, user(), $decisions);
         } catch (ValidationException $exception) {
-            $messages = $exception->validator->errors()->all();
-
-            Notification::make()
-                ->danger()
-                ->title(__('Recipe could not be imported'))
-                ->body(implode(' ', $messages))
-                ->persistent()
-                ->send();
-
-            throw ValidationException::withMessages([
-                'data.json' => $messages,
-            ]);
+            $this->reportImportFailure($exception);
         }
 
         Notification::make()
@@ -392,6 +381,25 @@ class ImportRecipe extends Page
             ->send();
 
         $this->redirect(RecipeResource::getUrl('edit', ['record' => $recipe]));
+    }
+
+    /**
+     * Shows the validation errors of a failed import and stops the request.
+     */
+    private function reportImportFailure(ValidationException $exception): never
+    {
+        $messages = $exception->validator->errors()->all();
+
+        Notification::make()
+            ->danger()
+            ->title(__('Recipe could not be imported'))
+            ->body(implode(' ', $messages))
+            ->persistent()
+            ->send();
+
+        throw ValidationException::withMessages([
+            'data.json' => $messages,
+        ]);
     }
 
     /**
